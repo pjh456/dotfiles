@@ -437,15 +437,58 @@ EOF
 fi
 
 # --- 3c. TLP profile policy -------------------------------------------------
-# TLP's default auto-switch uses BAL on battery. Make its own profile
-# selection match this repo (PRF on AC, SAV on battery) so it cannot undo the
-# dotctl watcher's choice; the watcher remains the fallback for non-TLP PPD.
+# Pin the three power tiers here instead of /etc/tlp.conf: TLP auto-selects
+# PRF on AC and SAV on battery, BAL is the manual middle tier. Use the modern
+# _ON_PRF/_ON_BAL/_ON_SAV keys; _ON_AC/_ON_BAT are legacy aliases that TLP
+# translates with a warning. platform_profile stays "balanced": on the
+# RedmiBook the bitland-mifs-wmi driver only allows the performance profiles
+# with a barrel DC jack (this machine is USB-C only) and the EC ignores
+# low-power, so it is not usable as a tier lever.
 if [ "$with_sudo" -eq 1 ] && command -v tlp-stat >/dev/null 2>&1 && [ -d /etc/tlp.d ]; then
   tlp_rule=/etc/tlp.d/90-dotfiles-profile.conf
   tlp_conf=$(cat <<'EOF'
 TLP_AUTO_SWITCH=1
 TLP_PROFILE_AC=PRF
 TLP_PROFILE_BAT=SAV
+
+# Keep the EC profile at balanced; see the comment in install.sh.
+PLATFORM_PROFILE_ON_PRF=balanced
+PLATFORM_PROFILE_ON_BAL=balanced
+PLATFORM_PROFILE_ON_SAV=balanced
+
+# PRF: on AC
+CPU_SCALING_GOVERNOR_ON_PRF=performance
+CPU_ENERGY_PERF_POLICY_ON_PRF=performance
+CPU_MIN_PERF_ON_PRF=20
+CPU_MAX_PERF_ON_PRF=100
+CPU_BOOST_ON_PRF=1
+CPU_HWP_DYN_BOOST_ON_PRF=1
+WIFI_PWR_ON_PRF=off
+SOUND_POWER_SAVE_ON_PRF=0
+
+# BAL: manual middle tier
+CPU_SCALING_GOVERNOR_ON_BAL=powersave
+CPU_ENERGY_PERF_POLICY_ON_BAL=power
+CPU_MAX_PERF_ON_BAL=60
+CPU_BOOST_ON_BAL=0
+CPU_HWP_DYN_BOOST_ON_BAL=0
+SATA_LINKPWR_ON_BAL=min_power
+PCIE_ASPM_ON_BAL=powersupersave
+INTEL_GPU_POWER_PROFILE_ON_BAL=power_saving
+WIFI_PWR_ON_BAL=on
+SOUND_POWER_SAVE_ON_BAL=10
+
+# SAV: on battery
+CPU_SCALING_GOVERNOR_ON_SAV=powersave
+CPU_ENERGY_PERF_POLICY_ON_SAV=power
+CPU_MAX_PERF_ON_SAV=40
+CPU_BOOST_ON_SAV=0
+CPU_HWP_DYN_BOOST_ON_SAV=0
+SATA_LINKPWR_ON_SAV=min_power
+PCIE_ASPM_ON_SAV=powersupersave
+INTEL_GPU_POWER_PROFILE_ON_SAV=power_saving
+WIFI_PWR_ON_SAV=on
+SOUND_POWER_SAVE_ON_SAV=30
 EOF
 )
   if sudo -n true 2>/dev/null || sudo -v; then

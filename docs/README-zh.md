@@ -52,8 +52,13 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 - 写入背光 udev 规则，给 `video` 组 `/sys/class/backlight/*/brightness`
   的写权限，让 `brightnessctl` 免 sudo 可用（需要时把用户加入 `video`
   组；其他机器上可能要重新登录）；
-- 写入 `/etc/tlp.d/90-dotfiles-profile.conf`，让 TLP 自己在 AC 上选
-  `PRF`、电池上选 `SAV`；没有 TLP PPD 接口时仍由 dotctl watcher 兜底；
+- 写入 `/etc/tlp.d/90-dotfiles-profile.conf`，把三档电源策略完整固定下来：
+  AC 用 `PRF`、手动中间档 `BAL`、电池 `SAV`（governor/EPP/`max_perf`/boost、
+  ASPM、GPU、Wi-Fi、声音省电），并使用 `_ON_PRF`/`_ON_BAL`/`_ON_SAV` 新键名，
+  不再依赖 `/etc/tlp.conf` 里的 `_ON_AC`/`_ON_BAT` 旧别名；没有 TLP PPD
+  接口时仍由 dotctl watcher 兜底。`platform_profile` 固定为 `balanced`：
+  Bitland WMI 驱动只允许在圆口 DC 供电时切性能档（纯 USB-C 机器切不了），
+  而且 EC 会忽略 `low-power`；
 - 注释掉 `/etc/acpi/handler.sh` 里的音量/亮度命令（仅当装了 `acpid`），
   避免 acpid 和 Hyprland 的多媒体键绑定对同一次按键各执行一遍。
 

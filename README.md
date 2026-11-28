@@ -56,9 +56,15 @@ By default `install.sh`:
 - installs a udev rule giving the `video` group write access to
   `/sys/class/backlight/*/brightness`, so `brightnessctl` works without sudo
   (the user is added to `video` if needed; a new login may be required);
-- writes `/etc/tlp.d/90-dotfiles-profile.conf` so TLP itself selects `PRF`
-  on AC and `SAV` on battery; the dotctl watcher remains the fallback for
-  systems without TLP's PPD interface;
+- writes `/etc/tlp.d/90-dotfiles-profile.conf` with the full three-tier power
+  policy: `PRF` on AC, `BAL` as the manual middle tier, `SAV` on battery
+  (governor/EPP/`max_perf`/boost, ASPM, GPU, Wi-Fi and sound power saving),
+  using the modern `_ON_PRF`/`_ON_BAL`/`_ON_SAV` keys instead of the legacy
+  `_ON_AC`/`_ON_BAT` aliases; the dotctl watcher remains the fallback for
+  systems without TLP's PPD interface. `platform_profile` is pinned to
+  `balanced`: the Bitland WMI driver only allows the performance profiles with
+  a barrel DC jack (USB-C-only machines cannot use them) and the EC ignores
+  `low-power`;
 - comments out the volume/brightness commands in `/etc/acpi/handler.sh` (only
   if `acpid` is installed), so acpid and Hyprland's media-key binds don't run
   the same key twice.
