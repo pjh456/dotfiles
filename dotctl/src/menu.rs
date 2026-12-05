@@ -80,12 +80,13 @@ pub fn clipboard() -> Result<()> {
         return Ok(());
     }
 
-    notify::send("Clipboard", "Copied, press Ctrl+V to paste", "edit-paste");
     // The old pipeline used command substitution (which strips the trailing
     // newline) and then `echo`, so the clipboard always ends with one newline.
     let mut data = trim_newline(&decoded.stdout);
     data.push(b'\n');
-    copy(&data, true)
+    copy(&data)?;
+    notify::send("Clipboard", "Copied, press Ctrl+V to paste", "edit-paste");
+    Ok(())
 }
 
 pub fn emoji(paste: bool) -> Result<()> {
@@ -100,7 +101,7 @@ pub fn emoji(paste: bool) -> Result<()> {
         if emoji.is_empty() {
             return Ok(());
         }
-        copy(&emoji, false)?;
+        copy(&emoji)?;
         if have("wtype") {
             let status = Command::new("wtype")
                 .args(["-M", "ctrl", "-k", "v", "-m", "ctrl"])
@@ -187,12 +188,11 @@ fn trim_newline(bytes: &[u8]) -> Vec<u8> {
     bytes[..end].to_vec()
 }
 
-fn copy(data: &[u8], paste_once: bool) -> Result<()> {
-    let mut command = Command::new("wl-copy");
-    if paste_once {
-        command.arg("--paste-once");
-    }
-    let mut child = command
+fn copy(data: &[u8]) -> Result<()> {
+    // Never use --paste-once here: the cliphist watcher (`wl-paste --watch`)
+    // counts as the one paste and empties the clipboard before the user can
+    // press Ctrl+V.
+    let mut child = Command::new("wl-copy")
         .stdin(Stdio::piped())
         .spawn()
         .context("spawn wl-copy")?;

@@ -27,8 +27,14 @@
 - GTK3：`GDK_BACKEND=wayland`（Thunar、pavucontrol、zathura、portal 文件选择窗）；
   `init.sh` 会把它导入 systemd/D-Bus 激活环境
 - Firefox：`MOZ_ENABLE_WAYLAND=1`；Chromium：`chrome-flags.conf`；
-  QQ：`qq-flags.conf`；其他 Electron：`ELECTRON_OZONE_PLATFORM_HINT=auto`
+  QQ：`qq-flags.conf` + `linuxqq-wayland-fix-git`（见下）；
+  其他 Electron：`ELECTRON_OZONE_PLATFORM_HINT=auto`
 - Steam/Proton、Wine 和少数 SDL 游戏保持 XWayland（这是有意的）。
+
+QQ 即使窗口是原生 Wayland，自己的复制/粘贴代码仍然只走 X11 剪贴板。
+`linuxqq-wayland-fix-git`（AUR）会拦截这些调用并把内容发布到 Wayland 剪贴板；
+用 `linuxqq-wayland-fix` 启动 QQ，或运行一次
+`linuxqq-wayland-fix install` 把原来的「QQ」菜单项替换成修复版。
 
 ## 安装
 
@@ -179,7 +185,7 @@ start-hyprland
 | `dotctl wallpaper set <图片>` | 从任意文件设壁纸（走 `hyprpaper`） |
 | `dotctl wallpaper unset` | 切回纯黑壁纸（保留 hyprpaper 进程） |
 | `dotctl menu power` | Rofi 电源菜单——`Super + L` 也是调它，再按一次关闭 |
-| `dotctl menu clipboard` | Rofi 剪贴板历史，复制后带通知和 `--paste-once` |
+| `dotctl menu clipboard` | Rofi 剪贴板历史，复制后带通知 |
 | `dotctl menu emoji [--paste]` | 彩色 emoji 选择器；`--paste` 复制并发送 Ctrl+V（QQ 用） |
 | `dotctl rofi -show drun` | 切换任意 rofi 菜单：没开就开，已开就关 |
 | `dotctl mpv [profile]` | 立即把 `mpv.conf.{PRF,BAL,SAV}` 链接成 `mpv.conf` |
@@ -237,7 +243,7 @@ workflow 会构建 x86_64-musl 静态二进制、校验 tag 与版本一致、�
 │   ├── .gitconfig
 │   ├── .config/
 │   │   ├── chrome-flags.conf  # Chromium/Electron：Wayland 原生 + Intel VA-API
-│   │   ├── qq-flags.conf      # QQ：原生 Wayland，避开 XWayland 弹窗尺寸问题
+│   │   ├── qq-flags.conf      # QQ：原生 Wayland（+ linuxqq-wayland-fix）
 │   │   ├── starship.toml      # Catppuccin 双行提示符
 │   │   ├── fastfetch/         # 分组系统信息卡片
 │   │   ├── btop/              # Catppuccin 主题、透明背景

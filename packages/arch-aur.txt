@@ -3,3 +3,5 @@ hyprswitch
 iwgtk
 catppuccin-gtk-theme-mocha
 catppuccin-cursors-mocha
+# Wayland-native QQ still copies through the X11 clipboard; this preload fixes it.
+linuxqq-wayland-fix-git

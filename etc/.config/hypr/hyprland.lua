@@ -154,7 +154,8 @@ hl.window_rule({
 	center = true,
 })
 
--- QQ runs under XWayland and occasionally floats its login window off-centre.
+-- QQ (native Wayland via qq-flags.conf) occasionally floats its login window
+-- off-centre.
 hl.window_rule({
 	name = "qq-floating-center",
 	match = {

@@ -29,8 +29,15 @@ positioned by the compositor instead of XWayland:
 - GTK3: `GDK_BACKEND=wayland` (Thunar, pavucontrol, zathura, portal dialogs);
   also imported into the systemd/D-Bus activation environment by `init.sh`
 - Firefox: `MOZ_ENABLE_WAYLAND=1`; Chromium: `chrome-flags.conf`;
-  QQ: `qq-flags.conf`; other Electron apps: `ELECTRON_OZONE_PLATFORM_HINT=auto`
+  QQ: `qq-flags.conf` + `linuxqq-wayland-fix-git` (see below);
+  other Electron apps: `ELECTRON_OZONE_PLATFORM_HINT=auto`
 - Steam/Proton, Wine and a few SDL games intentionally stay on XWayland.
+
+QQ's own copy/paste code still talks to the X11 clipboard even when its window
+is native Wayland. `linuxqq-wayland-fix-git` (AUR) intercepts those calls and
+republishes the data on the Wayland clipboard; launch QQ through
+`linuxqq-wayland-fix`, or run `linuxqq-wayland-fix install` once to make the
+regular "QQ" desktop entry use it.
 
 ## Installation
 
@@ -192,7 +199,7 @@ stopped), and the mpv/power watchers are event-driven instead of polling.
 | `dotctl wallpaper set <image>` | Set the wallpaper from any file (through `hyprpaper`) |
 | `dotctl wallpaper unset` | Back to the solid-black wallpaper (keeps hyprpaper alive) |
 | `dotctl menu power` | Rofi power menu — also `Super + L`; a second press closes it |
-| `dotctl menu clipboard` | Rofi clipboard history with a "copied" notification and `--paste-once` |
+| `dotctl menu clipboard` | Rofi clipboard history with a "copied" notification |
 | `dotctl menu emoji [--paste]` | Color emoji picker; `--paste` copies and sends Ctrl+V (used for QQ) |
 | `dotctl rofi -show drun` | Toggle any rofi menu: open it, or close it when already open |
 | `dotctl mpv [profile]` | Force-sync `mpv.conf.{PRF,BAL,SAV}` → `mpv.conf` now |
@@ -251,7 +258,7 @@ publishes `SHA256SUMS`, and smoke-tests the asset in an Arch container.
 │   ├── .gitconfig
 │   ├── .config/
 │   │   ├── chrome-flags.conf  # Chromium/Electron: wayland native + Intel VA-API
-│   │   ├── qq-flags.conf      # QQ: native Wayland (avoids XWayland dialog sizing)
+│   │   ├── qq-flags.conf      # QQ: native Wayland (+ linuxqq-wayland-fix)
 │   │   ├── starship.toml      # Catppuccin two-line prompt
 │   │   ├── fastfetch/         # Grouped system info card
 │   │   ├── btop/              # Catppuccin theme, transparent background
