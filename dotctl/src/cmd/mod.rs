@@ -79,7 +79,9 @@ pub fn run(cli: Cli) -> Result<()> {
             Ok(())
         }
         Command::Completion { shell } => {
-            let mut cmd = <crate::cli::Cli as clap::CommandFactory>::command();
+            // -h/-V/--help/--version are noise in tab completion; the real
+            // parser keeps them, only this generated copy drops them.
+            let mut cmd = strip_help_flags(<crate::cli::Cli as clap::CommandFactory>::command());
             clap_complete::generate(shell, &mut cmd, "dotctl", &mut std::io::stdout());
             Ok(())
         }
@@ -95,4 +97,13 @@ fn default_home() -> PathBuf {
             eprintln!("dotctl: {err:#}");
             std::process::exit(1);
         })
+}
+
+/// Disable the auto help/version flags on `cmd` and every subcommand, so
+/// completion scripts do not list them alongside real subcommands. clap's
+/// builder methods consume `self`, hence the by-value recursion.
+fn strip_help_flags(cmd: clap::Command) -> clap::Command {
+    cmd.mut_subcommands(strip_help_flags)
+        .disable_help_flag(true)
+        .disable_version_flag(true)
 }
