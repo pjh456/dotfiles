@@ -201,6 +201,10 @@ if [ "$with_restore" -eq 1 ]; then
     "$DOTCTL" restore
   fi
 
+  # drop the generated bash completion (regenerated on the next deploy)
+  rm -f "$HOME/.local/share/dotctl/completion.bash"
+  rmdir "$HOME/.local/share/dotctl" 2>/dev/null || true
+
   echo "note: the sudoers rule and the acpid media-key patch are not rolled back"
   exit 0
 fi
@@ -346,6 +350,13 @@ fi
 # --- 1. deploy etc/ into $HOME ---------------------------------------------
 ensure_dotctl
 "$DOTCTL" install --repo-root "$REPO_ROOT"
+
+# --- 1b. bash completion for dotctl -----------------------------------------
+# .bashrc sources this file when present; regenerated on every run so it
+# always matches the deployed binary.
+mkdir -p "$HOME/.local/share/dotctl"
+"$DOTCTL" completion bash > "$HOME/.local/share/dotctl/completion.bash.new"
+mv "$HOME/.local/share/dotctl/completion.bash.new" "$HOME/.local/share/dotctl/completion.bash"
 
 # --- 2. systemd user services ---------------------------------------------
 if [ "$with_systemd" -eq 1 ] && command -v systemctl >/dev/null 2>&1; then

@@ -53,6 +53,8 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
   裁剪到只剩最新的 5 个；
 - 把固定版本的 `dotctl` release 装到 `~/.local/bin`（校验 checksum；
   `--no-cli` 只使用已有二进制，`--cli-from-source` 强制本地编译）；
+- 为 `dotctl` 生成 bash 补全脚本（`~/.local/share/dotctl/completion.bash`，
+  由 `.bashrc` source）；其他 shell 用 `dotctl completion <shell>` 打印；
 - 启用主程序已安装的会话服务（`systemctl --user`）；
 - 写入按需蓝牙的 NOPASSWD sudoers 规则（`systemctl` start/stop 和
   `rfkill unblock`），并记住已写入，重跑时不再要求输入密码；
@@ -133,6 +135,10 @@ start-hyprland
 仓库里的文件，然后重跑 `~/dotfiles/install.sh` 应用——未变化的文件不动，
 变化过的重新拷贝。直接改 `$HOME` 里的文件不会进仓库，想保留的话先拷回
 `etc/` 再提交。
+
+首次运行 `install.sh` 后，`dotctl` 的子命令和选项在 bash 里即可 tab 补全
+（生成的脚本在 `~/.local/share/dotctl/`；其他 shell 运行 `dotctl completion <shell>`，
+按脚本头部说明安装）。
 
 ## 回滚
 

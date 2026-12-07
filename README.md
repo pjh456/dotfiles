@@ -57,6 +57,8 @@ By default `install.sh`:
 - installs the pinned `dotctl` release into `~/.local/bin` (checksum-verified;
   `--no-cli` leaves an existing binary alone, `--cli-from-source` forces a
   local build);
+- generates bash completion for `dotctl` (`~/.local/share/dotctl/completion.bash`,
+  sourced by `.bashrc`); other shells: `dotctl completion <shell>`;
 - enables the session services whose binaries are installed (`systemctl --user`);
 - writes the NOPASSWD sudoers rule for on-demand bluetooth (`systemctl`
   start/stop plus `rfkill unblock`) and remembers it, so re-runs don't ask
@@ -143,6 +145,10 @@ Edit files in the repo, then re-run `~/dotfiles/install.sh` to apply —
 up-to-date files are left alone, changed ones are re-copied. Edits made
 directly in `$HOME` do not reach the repo; copy them back into `etc/`
 before committing if you want to keep them.
+
+`dotctl` subcommands and options complete in bash after the first run
+(the generated script lives in `~/.local/share/dotctl/`; for other shells
+run `dotctl completion <shell>` and follow its header).
 
 ## Rollback
 

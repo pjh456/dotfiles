@@ -78,6 +78,11 @@ pub fn run(cli: Cli) -> Result<()> {
             }
             Ok(())
         }
+        Command::Completion { shell } => {
+            let mut cmd = <crate::cli::Cli as clap::CommandFactory>::command();
+            clap_complete::generate(shell, &mut cmd, "dotctl", &mut std::io::stdout());
+            Ok(())
+        }
         Command::Doctor => doctor::run(),
     }
 }

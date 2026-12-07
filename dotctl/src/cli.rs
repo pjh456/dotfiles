@@ -111,6 +111,12 @@ pub enum Command {
         home: Option<PathBuf>,
     },
 
+    /// Print a shell completion script (install.sh wires bash up automatically)
+    Completion {
+        #[arg(value_enum)]
+        shell: clap_complete::Shell,
+    },
+
     /// Check runtime dependencies and report what is missing
     Doctor,
 }

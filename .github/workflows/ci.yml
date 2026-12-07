@@ -100,6 +100,8 @@ jobs:
           diff "$home/.config/hypr/hyprland.lua" "$GITHUB_WORKSPACE/etc/.config/hypr/hyprland.lua"
           [ -n "$(ls -d "$home"/.dotfiles-backup-*)" ]
           grep -q old "$home"/.dotfiles-backup-*//.config/hypr/hyprland.lua
+          # bash completion generated for the shell
+          grep -q "complete -F _dotctl" "$home/.local/share/dotctl/completion.bash"
           # idempotent: second run must not create another backup dir
           HOME="$home" bash install.sh --no-systemd --no-sudo --no-cli
           [ "$(ls -d "$home"/.dotfiles-backup-* | wc -l)" -eq 1 ]
@@ -115,3 +117,4 @@ jobs:
           HOME="$home" bash install.sh --restore
           [ "$(cat "$home/.config/hypr/hyprland.lua")" = "old" ]
           [ ! -e "$home/.bashrc" ]
+          [ ! -e "$home/.local/share/dotctl/completion.bash" ]
