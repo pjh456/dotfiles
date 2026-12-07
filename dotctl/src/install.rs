@@ -6,6 +6,8 @@ use anyhow::{Context, Result, bail};
 
 pub const MANIFEST: &str = ".dotfiles-deployed";
 const BACKUP_PREFIX: &str = ".dotfiles-backup-";
+/// Number of `~/.dotfiles-backup-*` dirs a deploy keeps; older ones are removed.
+pub const KEEP_BACKUPS: usize = 5;
 
 /// Deploy `etc/` into `home`, backing up conflicts and pruning files that
 /// disappeared from the repository.
@@ -87,7 +89,25 @@ pub fn install(repo_root: &Path, home: &Path) -> Result<()> {
         files.len(),
         manifest_path.display()
     );
+    // Housekeeping must not fail a successful deploy; report and move on.
+    if let Err(err) = prune_backups(home, KEEP_BACKUPS) {
+        eprintln!("warning: {err:#}");
+    }
     Ok(())
+}
+
+/// Remove all but the newest `keep` `~/.dotfiles-backup-*` dirs.
+pub fn prune_backups(home: &Path, keep: usize) -> Result<usize> {
+    if keep == 0 {
+        bail!("keep must be at least 1 (drop everything with: rm -rf ~/.dotfiles-backup-*)");
+    }
+    let dirs = backup_dirs(home)?;
+    let excess = dirs.len().saturating_sub(keep);
+    for dir in dirs.iter().take(excess) {
+        fs::remove_dir_all(dir).with_context(|| format!("remove {}", dir.display()))?;
+        println!("removed old backup {}", dir.display());
+    }
+    Ok(excess)
 }
 
 /// Undo the last deployment, restoring conflicts and pruned files.
@@ -195,9 +215,11 @@ fn unique_backup_dir(home: &Path) -> PathBuf {
     candidate
 }
 
-fn newest_backup(home: &Path) -> Option<PathBuf> {
-    let entries = fs::read_dir(home).ok()?;
-    entries
+/// `~/.dotfiles-backup-*` dirs, oldest first (the fixed-width timestamp makes
+/// name order equal creation order).
+fn backup_dirs(home: &Path) -> Result<Vec<PathBuf>> {
+    let mut dirs: Vec<PathBuf> = fs::read_dir(home)
+        .with_context(|| format!("read {}", home.display()))?
         .flatten()
         .filter(|entry| entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false))
         .filter(|entry| {
@@ -207,7 +229,13 @@ fn newest_backup(home: &Path) -> Option<PathBuf> {
                 .starts_with(BACKUP_PREFIX)
         })
         .map(|entry| entry.path())
-        .max_by(|a, b| a.file_name().cmp(&b.file_name()))
+        .collect();
+    dirs.sort();
+    Ok(dirs)
+}
+
+fn newest_backup(home: &Path) -> Option<PathBuf> {
+    backup_dirs(home).ok()?.pop()
 }
 
 fn read_manifest(path: &Path) -> Result<Vec<String>> {
@@ -409,6 +437,38 @@ mod tests {
             "old script\n"
         );
         assert!(!home.join(".keep").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn deploy_prunes_old_backup_dirs() {
+        let root = scratch("prune-backups");
+        let repo = root.join("repo");
+        let home = root.join("home");
+        write(&repo, "etc/.bashrc", "new bashrc\n");
+        write(&home, ".bashrc", "old bashrc\n");
+
+        // Six stale backup dirs; the deploy adds a seventh and keeps the newest
+        // KEEP_BACKUPS, so the two oldest must go.
+        for i in 0..6 {
+            fs::create_dir(
+                home.join(format!(".dotfiles-backup-20200101-00000{i}"))
+                    .as_path(),
+            )
+            .unwrap();
+        }
+
+        install(&repo, &home).unwrap();
+        assert_eq!(backup_dirs(&home).unwrap().len(), KEEP_BACKUPS);
+        assert!(!home.join(".dotfiles-backup-20200101-000000").exists());
+        assert!(!home.join(".dotfiles-backup-20200101-000001").exists());
+        assert!(newest_backup(&home).is_some());
+
+        // Manual prune honours an explicit count; a no-op prunes nothing.
+        assert_eq!(prune_backups(&home, 2).unwrap(), 3);
+        assert_eq!(backup_dirs(&home).unwrap().len(), 2);
+        assert_eq!(prune_backups(&home, KEEP_BACKUPS).unwrap(), 0);
+        assert!(prune_backups(&home, 0).is_err());
         fs::remove_dir_all(root).unwrap();
     }
 }

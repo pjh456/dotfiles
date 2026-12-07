@@ -103,6 +103,14 @@ pub enum Command {
         home: Option<PathBuf>,
     },
 
+    /// Remove old ~/.dotfiles-backup-* dirs, keeping the newest N
+    PruneBackups {
+        #[arg(default_value_t = crate::install::KEEP_BACKUPS)]
+        keep: usize,
+        #[arg(long, hide = true)]
+        home: Option<PathBuf>,
+    },
+
     /// Check runtime dependencies and report what is missing
     Doctor,
 }

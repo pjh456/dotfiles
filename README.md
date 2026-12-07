@@ -52,7 +52,8 @@ By default `install.sh`:
 
 - backs up any existing dotfiles to `~/.dotfiles-backup-<timestamp>/`, then
   uses `dotctl install` to copy everything from `etc/` into `$HOME` as
-  regular files (backup, manifest and pruning live in Rust);
+  regular files (backup, manifest and pruning live in Rust); every deploy
+  also trims the backup dirs down to the newest 5;
 - installs the pinned `dotctl` release into `~/.local/bin` (checksum-verified;
   `--no-cli` leaves an existing binary alone, `--cli-from-source` forces a
   local build);
@@ -83,6 +84,7 @@ Options:
 | `--packages` | Also install the required packages — official repos via `pacman` (Arch) or `apt` (Debian), AUR via your `yay`/`paru`/`buttercup` if one is present; on Debian the manual-build packages are printed instead. Lists live in [`packages/`](packages/), validated by CI against the live databases. |
 | `--no-<pkg>` | With `--packages`: do not install package `<pkg>`. The name must exist in the detected distro's package lists — unknown names are rejected. |
 | `--restore [DIR]` | Undo a deployment: remove the deployed files (tracked in `~/.dotfiles-deployed`) and restore the backed-up originals from `DIR` (default: newest `~/.dotfiles-backup-*`). Systemd enabling, the sudoers rule and the acpid patch are not rolled back. |
+| `--prune-backups [N]` | Delete old `~/.dotfiles-backup-*` dirs, keeping the newest `N` (default 5). Deploys prune automatically; use this to clean up without redeploying. |
 | `--with-cli` | Install/update `dotctl` (default). Downloads the pinned `dotctl-v<version>` release and verifies `SHA256SUMS`; falls back to `cargo build` if needed. |
 | `--cli-from-source` | Build `dotctl` locally instead of downloading the release. |
 | `--no-cli` | Do not install/update `dotctl`; use an existing binary or `DOTCTL_BIN` (the installer itself needs one). |
@@ -152,6 +154,14 @@ before committing if you want to keep them.
 Removes the deployed files (tracked in `~/.dotfiles-deployed`) and
 restores the backed-up originals. Not rolled back: systemd service
 enabling, the sudoers rule.
+
+Backup dirs accumulate with every conflicting deploy; each deploy keeps
+only the newest 5. To clean up without redeploying:
+
+```bash
+~/dotfiles/install.sh --prune-backups   # keep the newest 5
+dotctl prune-backups 2                  # or keep the newest 2
+```
 
 ## Keybindings
 

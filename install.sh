@@ -24,10 +24,12 @@ with_systemd=1
 with_sudo=1
 with_packages=0
 with_restore=0
+with_prune=0
 with_cli=1
 packages_only=0
 cli_from_source=0
 restore_dir=
+prune_keep=
 NO_PKGS=()
 
 usage() {
@@ -43,6 +45,8 @@ Options:
   --restore [DIR]     undo a deployment: remove deployed files and restore
                       backed-up originals from DIR (default: newest
                       ~/.dotfiles-backup-*)
+  --prune-backups [N] delete old ~/.dotfiles-backup-* dirs, keeping the
+                      newest N (default 5; deploys prune automatically)
   --with-cli          install/update the dotctl Rust CLI (default; downloads
                       the pinned release, falls back to a local cargo build)
   --cli-from-source   build dotctl locally instead of downloading the release
@@ -65,6 +69,14 @@ while [ $# -gt 0 ]; do
       with_restore=1
       shift
       if [ $# -gt 0 ] && [ -d "$1" ]; then restore_dir="$1"; shift; fi
+      ;;
+    --prune-backups)
+      with_prune=1
+      shift
+      case "${1:-}" in
+        '' | *[!0-9]*) ;;
+        *) prune_keep="$1"; shift ;;
+      esac
       ;;
     --with-cli) with_cli=1; shift ;;
     --cli-from-source) with_cli=1; cli_from_source=1; shift ;;
@@ -161,7 +173,7 @@ ensure_dotctl() {
   fi
 }
 
-ensure_dotctl_for_restore() {
+ensure_dotctl_available() {
   if [ -n "${DOTCTL_BIN:-}" ] && [ -x "$DOTCTL_BIN" ]; then
     DOTCTL="$DOTCTL_BIN"
   elif [ -x "$HOME/.local/bin/dotctl" ]; then
@@ -173,7 +185,7 @@ ensure_dotctl_for_restore() {
 
 # --- R. restore: undo a previous deployment --------------------------------
 if [ "$with_restore" -eq 1 ]; then
-  ensure_dotctl_for_restore
+  ensure_dotctl_available
 
   if [ "$with_systemd" -eq 1 ] && command -v systemctl >/dev/null 2>&1; then
     for unit in power-profile hyprland-guard mpv-profile-watch; do
@@ -190,6 +202,18 @@ if [ "$with_restore" -eq 1 ]; then
   fi
 
   echo "note: the sudoers rule and the acpid media-key patch are not rolled back"
+  exit 0
+fi
+
+# --- P. prune: delete old backup dirs ---------------------------------------
+if [ "$with_prune" -eq 1 ]; then
+  ensure_dotctl_available
+
+  if [ -n "$prune_keep" ]; then
+    "$DOTCTL" prune-backups "$prune_keep"
+  else
+    "$DOTCTL" prune-backups
+  fi
   exit 0
 fi
 

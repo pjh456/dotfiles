@@ -49,7 +49,8 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 
 - 把已存在的 dotfiles 备份到 `~/.dotfiles-backup-<时间戳>/`，然后调用
   `dotctl install` 把 `etc/` 里的内容作为普通文件复制到 `$HOME`
-  （备份、manifest 和 prune 都在 Rust 里）；
+  （备份、manifest 和 prune 都在 Rust 里）；每次部署还会把备份目录
+  裁剪到只剩最新的 5 个；
 - 把固定版本的 `dotctl` release 装到 `~/.local/bin`（校验 checksum；
   `--no-cli` 只使用已有二进制，`--cli-from-source` 强制本地编译）；
 - 启用主程序已安装的会话服务（`systemctl --user`）；
@@ -75,6 +76,7 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 | `--packages` | 额外安装所需软件包——官方源走 `pacman`（Arch）或 `apt`（Debian），若检测到 `yay`/`paru`/`buttercup` 则 AUR 走它们；Debian 上改为打印需要手动编译的清单。清单位于 [`packages/`](../packages/)，由 CI 对着实时数据库校验。 |
 | `--no-<pkg>` | 配合 `--packages` 使用：不安装软件包 `<pkg>`。包名必须存在于当前发行版的清单中，否则报错。 |
 | `--restore [DIR]` | 回滚一次部署：删除已部署的文件（按 `~/.dotfiles-deployed` 清单），并从 `DIR` 还原备份的原始文件（默认：最新的 `~/.dotfiles-backup-*`）。systemd 启用、sudoers 规则和 acpid 改动不会回滚。 |
+| `--prune-backups [N]` | 删除旧的 `~/.dotfiles-backup-*` 目录，只保留最新的 `N` 个（默认 5）。部署时会自动裁剪；此选项用于不重新部署、只做手动清理。 |
 | `--with-cli` | 安装/更新 `dotctl`（默认）。下载固定版本的 `dotctl-v<version>` release 并校验 `SHA256SUMS`，必要时回退到 `cargo build`。 |
 | `--cli-from-source` | 不走 release，本地编译 `dotctl`。 |
 | `--no-cli` | 不安装/更新 `dotctl`；使用已安装的二进制或 `DOTCTL_BIN`（安装器本身需要它）。 |
@@ -141,6 +143,14 @@ start-hyprland
 
 删除已部署的文件（按 `~/.dotfiles-deployed` 清单），并把备份的原始文件
 还原。不会回滚的部分：systemd 服务启用、sudoers 规则。
+
+每次有冲突的部署都会产生新的备份目录；每次部署只保留最新的 5 个。不想
+重新部署、只想手动清理时：
+
+```bash
+~/dotfiles/install.sh --prune-backups   # 保留最新 5 个
+dotctl prune-backups 2                  # 或保留最新 2 个
+```
 
 ## 快捷键
 

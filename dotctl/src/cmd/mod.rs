@@ -71,6 +71,13 @@ pub fn run(cli: Cli) -> Result<()> {
             install::install(&repo_root, &home.unwrap_or_else(default_home))
         }
         Command::Restore { dir, home } => install::restore(&home.unwrap_or_else(default_home), dir),
+        Command::PruneBackups { keep, home } => {
+            let removed = install::prune_backups(&home.unwrap_or_else(default_home), keep)?;
+            if removed == 0 {
+                println!("nothing to prune");
+            }
+            Ok(())
+        }
         Command::Doctor => doctor::run(),
     }
 }

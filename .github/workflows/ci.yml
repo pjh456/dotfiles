@@ -103,6 +103,14 @@ jobs:
           # idempotent: second run must not create another backup dir
           HOME="$home" bash install.sh --no-systemd --no-sudo --no-cli
           [ "$(ls -d "$home"/.dotfiles-backup-* | wc -l)" -eq 1 ]
+          # backup pruning: stale ~/.dotfiles-backup-* dirs are dropped automatically
+          for i in 0 1 2 3 4 5; do mkdir -p "$home/.dotfiles-backup-20200101-00000$i"; done
+          HOME="$home" bash install.sh --no-systemd --no-sudo --no-cli
+          [ "$(ls -d "$home"/.dotfiles-backup-* | wc -l)" -eq 5 ]
+          [ ! -e "$home/.dotfiles-backup-20200101-000000" ]
+          # manual prune honours an explicit keep count
+          HOME="$home" bash install.sh --no-systemd --no-sudo --no-cli --prune-backups 2
+          [ "$(ls -d "$home"/.dotfiles-backup-* | wc -l)" -eq 2 ]
           # restore brings the original back and removes deployed files
           HOME="$home" bash install.sh --restore
           [ "$(cat "$home/.config/hypr/hyprland.lua")" = "old" ]
