@@ -26,8 +26,11 @@ The RedmiBook's fingerprint sensor (Xiaomi GM168) has no stock libfprint
 driver. `install.sh` builds the community
 [goodixtls581a](https://github.com/Space-Dev0/goodix-fingerprint-drivers)
 driver (pinned commit) on the goodix-fp-linux-dev libfprint fork and installs
-it over the distro library, then wires `pam_fprintd` into `/etc/pam.d/hyprlock`
-and `/etc/pam.d/sudo` — finger first, password as fallback. A factory-fresh
+it over the distro library, then wires `pam_fprintd` into `/etc/pam.d/sudo` —
+finger first, password as fallback. The lock screen stays password-only: with
+`pam_fprintd` on top of hyprlock's PAM stack, the daemon's cold start and finger
+wait swallow the first password entry (the second one works), which is a worse
+trade than the fingerprint itself. A factory-fresh
 sensor carries a random PSK the driver does not know; the first run re-keys it
 to all-zero once (on a dual-boot that would invalidate the Windows Hello key).
 Two caveats: `pacman -Syu` updating `libfprint` replaces the patched library,
@@ -92,7 +95,7 @@ By default `install.sh`:
   `low-power`;
 - builds the fingerprint stack when the Goodix 27c6:581a sensor is present:
   patched libfprint (community goodixtls581a driver), the sensor udev rule,
-  the fprintd drop-in, `pam_fprintd` in hyprlock/sudo and a one-time sensor
+  the fprintd drop-in, `pam_fprintd` for sudo and a one-time sensor
   PSK re-key (see [Fingerprint](#fingerprint-goodix-27c6581a));
 - comments out the volume/brightness commands in `/etc/acpi/handler.sh` (only
   if `acpid` is installed), so acpid and Hyprland's media-key binds don't run

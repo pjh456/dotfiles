@@ -24,8 +24,10 @@
 红米本的指纹键（小米 GM168）没有被上游 libfprint 收录。`install.sh` 会构建
 社区 [goodixtls581a](https://github.com/Space-Dev0/goodix-fingerprint-drivers)
 驱动（固定 commit），基于 goodix-fp-linux-dev 的 libfprint fork 编译并覆盖
-系统库，然后把 `pam_fprintd` 写进 `/etc/pam.d/hyprlock` 和 `/etc/pam.d/sudo`
-——指纹优先，密码兜底。出厂传感器的 PSK 是驱动不认识的随机密钥，首次运行会
+系统库，然后把 `pam_fprintd` 写进 `/etc/pam.d/sudo`——指纹优先，密码兜底。
+锁屏保持纯密码：`pam_fprintd` 放在 hyprlock PAM 栈顶时，守护进程冷启动加
+等手指会吞掉第一次密码输入（第二次才生效），得不偿失。出厂传感器的 PSK
+是驱动不认识的随机密钥，首次运行会
 一次性重置为全零（双启的话会作废 Windows Hello 的密钥）。两个注意点：
 `pacman -Syu` 更新 `libfprint` 会覆盖掉补丁库，更新后重跑一次 `install.sh`
 重建即可；SIGFM 匹配器未经校准，单次 `fprintd-verify` 可能 miss，同一根
@@ -82,7 +84,7 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
   而且 EC 会忽略 `low-power`；
 - 检测到 Goodix 27c6:581a 指纹传感器时构建指纹栈：补丁版 libfprint
   （社区 goodixtls581a 驱动）、传感器 udev 规则、fprintd drop-in、
-  hyprlock/sudo 的 `pam_fprintd`，以及一次性的传感器 PSK 重置
+  sudo 的 `pam_fprintd`，以及一次性的传感器 PSK 重置
   （见「指纹」一节）；
 - 注释掉 `/etc/acpi/handler.sh` 里的音量/亮度命令（仅当装了 `acpid`），
   避免 acpid 和 Hyprland 的多媒体键绑定对同一次按键各执行一遍。

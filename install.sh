@@ -603,7 +603,10 @@ if [ "$with_sudo" -eq 1 ] && [ "$gx_have_sensor" -eq 1 ]; then
       sudo tee /etc/systemd/system/fprintd.service.d/sigfm.conf >/dev/null
     sudo systemctl daemon-reload
 
-    for pam_file in /etc/pam.d/hyprlock /etc/pam.d/sudo; do
+    # sudo only, not hyprlock: with pam_fprintd on top of the lock stack, the
+    # daemon's cold start + finger wait swallows the first password entry
+    # (the second one goes through). Password-only lock is the better trade.
+    for pam_file in /etc/pam.d/sudo; do
       [ -f "$pam_file" ] || continue
       if ! sudo grep -qF pam_fprintd.so "$pam_file"; then
         sudo sed -i '0,/^auth[[:space:]]/s//auth\t\tsufficient\tpam_fprintd.so\n&/' "$pam_file"
