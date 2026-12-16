@@ -1,0 +1,3 @@
+#!/bin/sh
+# 万物皆开：o <文件> → 按 MIME 默认应用打开（Windows 式无感）
+exec xdg-open "$@"

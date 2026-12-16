@@ -1,7 +1,24 @@
-# AUR packages (installed via yay/paru/buttercup, not covered by CI)
+alist-bin
+ani-cli-git
+catppuccin-cursors-mocha
+catppuccin-gtk-theme-mocha
+clash-geoip
+google-chrome
+hmcl-dev-bin
 hyprswitch
 iwgtk
-catppuccin-gtk-theme-mocha
-catppuccin-cursors-mocha
-# Wayland-native QQ still copies through the X11 clipboard; this preload fixes it.
+linuxqq
 linuxqq-wayland-fix-git
+llama.cpp-vulkan-bin
+mecab-git
+mecab-ipadic
+metacubexd
+mihomo
+nexttrace-bin
+pacman4console
+prince-bin
+ps_mem
+redmibook-hwdb-git
+wechat-universal-bwrap
+wemeet-bin
+yetris

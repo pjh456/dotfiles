@@ -1,0 +1,17 @@
+[manager]
+show_hidden = false
+show_symlink = true
+
+[opener]
+xdg = [
+  { run = 'xdg-open "$@"', orphan = true, for = "unix" },
+]
+edit = [
+  { run = '${EDITOR:-nvim} "$@"', block = true, for = "unix" },
+]
+
+[open]
+rules = [
+  { mime = "text/*", use = "edit" },
+  { mime = "*", use = "xdg" },
+]
