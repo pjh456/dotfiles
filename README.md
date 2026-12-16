@@ -20,6 +20,21 @@ Bluetooth is **on-demand** to save battery: `bluetooth.service` and the radio ar
 
 This means when Hyprland exits, all services are cleaned up automatically.
 
+### Fingerprint (Goodix 27c6:581a)
+
+The RedmiBook's fingerprint sensor (Xiaomi GM168) has no stock libfprint
+driver. `install.sh` builds the community
+[goodixtls581a](https://github.com/Space-Dev0/goodix-fingerprint-drivers)
+driver (pinned commit) on the goodix-fp-linux-dev libfprint fork and installs
+it over the distro library, then wires `pam_fprintd` into `/etc/pam.d/hyprlock`
+and `/etc/pam.d/sudo` — finger first, password as fallback. A factory-fresh
+sensor carries a random PSK the driver does not know; the first run re-keys it
+to all-zero once (on a dual-boot that would invalidate the Windows Hello key).
+Two caveats: `pacman -Syu` updating `libfprint` replaces the patched library,
+so re-run `install.sh` after such an update to rebuild it; and the SIGFM
+matcher is uncalibrated, so a single `fprintd-verify` press can miss even
+when the same finger unlocks the screen fine.
+
 ### Wayland-native policy
 
 Everything that can run on Wayland does, so dialogs and popups are sized and
@@ -75,6 +90,10 @@ By default `install.sh`:
   `balanced`: the Bitland WMI driver only allows the performance profiles with
   a barrel DC jack (USB-C-only machines cannot use them) and the EC ignores
   `low-power`;
+- builds the fingerprint stack when the Goodix 27c6:581a sensor is present:
+  patched libfprint (community goodixtls581a driver), the sensor udev rule,
+  the fprintd drop-in, `pam_fprintd` in hyprlock/sudo and a one-time sensor
+  PSK re-key (see [Fingerprint](#fingerprint-goodix-27c6581a));
 - comments out the volume/brightness commands in `/etc/acpi/handler.sh` (only
   if `acpid` is installed), so acpid and Hyprland's media-key binds don't run
   the same key twice.
@@ -91,7 +110,7 @@ Options:
 | `--cli-from-source` | Build `dotctl` locally instead of downloading the release. |
 | `--no-cli` | Do not install/update `dotctl`; use an existing binary or `DOTCTL_BIN` (the installer itself needs one). |
 | `--no-systemd` | Skip `daemon-reload` and enabling the session services. |
-| `--no-sudo` | Skip the system-level tweaks: the bluetooth sudoers rule, the backlight udev rule, the TLP profile policy and the acpid media-key patch. |
+| `--no-sudo` | Skip the system-level tweaks: the bluetooth sudoers rule, the backlight udev rule, the TLP profile policy, the fingerprint stack and the acpid media-key patch. |
 | `-h`, `--help` | Show usage. |
 
 Companion packages are excluded together: `--no-tlp` also excludes

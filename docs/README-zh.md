@@ -19,6 +19,18 @@
 
 因此 Hyprland 退出时，所有服务会被自动清理。
 
+### 指纹（Goodix 27c6:581a）
+
+红米本的指纹键（小米 GM168）没有被上游 libfprint 收录。`install.sh` 会构建
+社区 [goodixtls581a](https://github.com/Space-Dev0/goodix-fingerprint-drivers)
+驱动（固定 commit），基于 goodix-fp-linux-dev 的 libfprint fork 编译并覆盖
+系统库，然后把 `pam_fprintd` 写进 `/etc/pam.d/hyprlock` 和 `/etc/pam.d/sudo`
+——指纹优先，密码兜底。出厂传感器的 PSK 是驱动不认识的随机密钥，首次运行会
+一次性重置为全零（双启的话会作废 Windows Hello 的密钥）。两个注意点：
+`pacman -Syu` 更新 `libfprint` 会覆盖掉补丁库，更新后重跑一次 `install.sh`
+重建即可；SIGFM 匹配器未经校准，单次 `fprintd-verify` 可能 miss，同一根
+手指锁屏解锁却没问题。
+
 ### Wayland 原生策略
 
 能跑 Wayland 的都跑 Wayland，让弹窗尺寸/位置由合成器统一管理，而不是 XWayland：
@@ -68,6 +80,10 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
   接口时仍由 dotctl watcher 兜底。`platform_profile` 固定为 `balanced`：
   Bitland WMI 驱动只允许在圆口 DC 供电时切性能档（纯 USB-C 机器切不了），
   而且 EC 会忽略 `low-power`；
+- 检测到 Goodix 27c6:581a 指纹传感器时构建指纹栈：补丁版 libfprint
+  （社区 goodixtls581a 驱动）、传感器 udev 规则、fprintd drop-in、
+  hyprlock/sudo 的 `pam_fprintd`，以及一次性的传感器 PSK 重置
+  （见「指纹」一节）；
 - 注释掉 `/etc/acpi/handler.sh` 里的音量/亮度命令（仅当装了 `acpid`），
   避免 acpid 和 Hyprland 的多媒体键绑定对同一次按键各执行一遍。
 
@@ -83,7 +99,7 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 | `--cli-from-source` | 不走 release，本地编译 `dotctl`。 |
 | `--no-cli` | 不安装/更新 `dotctl`；使用已安装的二进制或 `DOTCTL_BIN`（安装器本身需要它）。 |
 | `--no-systemd` | 跳过 `daemon-reload` 和会话服务启用。 |
-| `--no-sudo` | 跳过系统级调整：蓝牙 sudoers 规则、背光 udev 规则、TLP profile 策略、acpid 多媒体键去重。 |
+| `--no-sudo` | 跳过系统级调整：蓝牙 sudoers 规则、背光 udev 规则、TLP profile 策略、指纹栈、acpid 多媒体键去重。 |
 | `-h`, `--help` | 显示用法。 |
 
 伴生包会连带排除：`--no-tlp` 同时排除 `tlp-pd`。

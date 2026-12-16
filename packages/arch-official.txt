@@ -35,3 +35,21 @@ libnotify
 curl
 jq
 gdb
+# Fingerprint: Goodix 27c6:581a (Xiaomi GM168) runtime + goodixtls581a build deps
+fprintd
+git
+meson
+ninja
+gcc
+make
+libusb
+libgusb
+glib2-devel
+pixman
+cairo
+openssl
+opencv
+nss
+polkit
+systemd
+gobject-introspection

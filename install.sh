@@ -55,7 +55,7 @@ Options:
   --packages-only     stop after the --packages step (used by CI)
   --no-systemd        skip daemon-reload / service enabling
   --no-sudo           skip the system-level tweaks (bluetooth sudoers rule,
-                      acpid media-key patch)
+                      backlight/TLP, fingerprint stack, acpid media-key patch)
   --no-<pkg>          do not install package <pkg> (requires --packages; the
                       name must exist in the detected distro's package lists)
   -h, --help          show this help
@@ -540,6 +540,95 @@ EOF
     fi
   else
     echo "note: run 'sudo -v' first to install the TLP profile policy" >&2
+  fi
+fi
+
+# --- 3d. fingerprint: Goodix 27c6:581a (Xiaomi GM168) -----------------------
+# The RedmiBook's fingerprint sensor has no stock libfprint driver. Build the
+# community goodixtls581a driver (Space-Dev0/goodix-fingerprint-drivers, pinned
+# below) on the goodix-fp-linux-dev libfprint fork and install it over the
+# distro library; PAM then offers the finger before the password in hyprlock
+# and sudo. The patched library is only rebuilt when the installed one lacks
+# the driver string (a pacman libfprint update would drop it). Skipped on
+# machines without the sensor.
+GX_DRIVER_REPO="${GX_DRIVER_REPO:-https://github.com/Space-Dev0/goodix-fingerprint-drivers.git}"
+GX_DRIVER_REV="f335d9af73283b5709bf067a8e9a2b343c20ca2f"
+GX_FPRINT_BASE="c343b69" # goodixtls base the 581a patch series applies to
+
+gx_have_sensor=1
+if command -v lsusb >/dev/null 2>&1 && ! lsusb -d 27c6:581a >/dev/null 2>&1; then
+  gx_have_sensor=0
+fi
+
+if [ "$with_sudo" -eq 1 ] && [ "$gx_have_sensor" -eq 1 ]; then
+  gx_dir="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/goodix-581a"
+  gx_lib="/usr/lib/libfprint-2.so.2.0.0"
+  if sudo -n true 2>/dev/null || sudo -v; then
+    if [ ! -d "$gx_dir/.git" ]; then
+      git clone --quiet "$GX_DRIVER_REPO" "$gx_dir"
+    fi
+    git -C "$gx_dir" fetch --quiet origin "$GX_DRIVER_REV" 2>/dev/null ||
+      git -C "$gx_dir" fetch --quiet origin
+    git -C "$gx_dir" checkout --quiet --detach "$GX_DRIVER_REV"
+
+    # grep -c, not -q: -q exits on the first match and pipefail would turn
+    # the resulting SIGPIPE on strings into a pipeline failure, forcing a
+    # full rebuild on every run.
+    if ! strings "$gx_lib" 2>/dev/null | grep -c goodixtls581a >/dev/null; then
+      gx_build="$gx_dir/.build_cache/libfprint-goodix581a"
+      rm -rf "$gx_build"
+      git clone --quiet --branch goodixtls https://github.com/goodix-fp-linux-dev/libfprint.git "$gx_build"
+      git -C "$gx_build" checkout --quiet --detach "$GX_FPRINT_BASE"
+      git -C "$gx_build" am --quiet "$gx_dir/driver/goodix581a-sigfm.patch"
+      # CachyOS/Arch ship OpenCV 5: headers live in /usr/include/opencv5 and
+      # the meson fs module needs an explicit import.
+      sed -i "1s|^|fs = import('fs')\n|" "$gx_build/libfprint/meson.build"
+      sed -i "s|    opencv_inc = include_directories('/usr/include/opencv4')|    if fs.exists('/usr/include/opencv4')\n        opencv_inc = include_directories('/usr/include/opencv4')\n    else\n        opencv_inc = include_directories('/usr/include/opencv5')\n    endif|" "$gx_build/libfprint/meson.build"
+      if (cd "$gx_build" &&
+        meson setup build --prefix=/usr --sysconfdir=/etc -Ddrivers=goodixtls581a -Dgtk-examples=false -Ddoc=false >/dev/null &&
+        ninja -C build >/dev/null && sudo ninja -C build install >/dev/null); then
+        sudo ldconfig
+        echo "installed patched libfprint (goodixtls581a) over the distro one"
+      else
+        echo "warning: goodixtls581a libfprint build failed" >&2
+      fi
+    else
+      echo "patched libfprint present (goodixtls581a)"
+    fi
+
+    sudo install -D -m 644 "$gx_dir/udev/99-goodix-581a.rules" /etc/udev/rules.d/99-goodix-581a.rules
+    sudo udevadm control --reload
+    sudo mkdir -p /etc/systemd/system/fprintd.service.d
+    printf '%s\n' '[Service]' 'Environment="OPENCV_NUM_THREADS=1" "TBB_MALLOC_USE_HUGE_PAGES=0"' |
+      sudo tee /etc/systemd/system/fprintd.service.d/sigfm.conf >/dev/null
+    sudo systemctl daemon-reload
+
+    for pam_file in /etc/pam.d/hyprlock /etc/pam.d/sudo; do
+      [ -f "$pam_file" ] || continue
+      if ! sudo grep -qF pam_fprintd.so "$pam_file"; then
+        sudo sed -i '0,/^auth[[:space:]]/s//auth\t\tsufficient\tpam_fprintd.so\n&/' "$pam_file"
+        echo "fingerprint added to PAM: $pam_file"
+      fi
+    done
+
+    # One-time sensor provisioning: factory units carry a random PSK the
+    # driver does not know. Re-key to all-zero once; the sensor keeps it
+    # across reboots (dual-boot note: this invalidates the Windows Hello key).
+    if command -v uv >/dev/null 2>&1; then
+      sudo systemctl stop fprintd 2>/dev/null || true
+      if (cd "$gx_dir" && uv sync --quiet) && [ -x "$gx_dir/.venv/bin/python" ]; then
+        psk_report="$(sudo "$gx_dir/.venv/bin/python" "$gx_dir/tools/provision_psk_581a.py" 2>&1 || true)"
+        if printf '%s' "$psk_report" | grep -q 'Recognised key: none'; then
+          sudo "$gx_dir/.venv/bin/python" "$gx_dir/tools/provision_psk_581a.py" --write >/dev/null &&
+            echo "sensor PSK re-keyed to all-zero"
+        fi
+      else
+        echo "warning: uv sync failed; sensor PSK re-key skipped" >&2
+      fi
+      sudo systemctl restart fprintd >/dev/null 2>&1 || true
+    fi
+  else
+    echo "note: run 'sudo -v' first to install the fingerprint stack" >&2
   fi
 fi
 
