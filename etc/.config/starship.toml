@@ -2,6 +2,7 @@
 
 palette = "catppuccin_mocha"
 add_newline = false
+command_timeout = 2000
 
 # Two-line prompt made of rounded "pills" (Nerd Font powerline caps), so the
 # shell prompt reads like the Waybar capsules:
