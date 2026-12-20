@@ -1,0 +1,60 @@
+# dotctl
+
+[← 返回](../README-zh.md)
+
+桌面辅助工具现在是 `~/.local/bin/dotctl` 一个 Rust 二进制。Waybar、Hyprland
+快捷键、hypridle 和 systemd user unit 都调它，旧的 shell 脚本已删除。
+
+`install.sh` 会下载固定版本的 `dotctl-v<version>` release（x86_64 musl 静态
+二进制），校验 `SHA256SUMS`，下载不可用时回退到本地 `cargo build`。
+`--no-cli` 只使用已有二进制（或 `DOTCTL_BIN`），安装器本身仍需要它；
+`--cli-from-source` 强制本地编译。
+
+热路径不再 fork 一堆进程：`status temp` 直接读 hwmon（约 0.5ms，旧的
+`sensors | awk` 约 20ms）；`status bt` 不再调用 `bluetoothctl`（服务停止时
+它可能卡几分钟）；mpv / power watcher 改成事件驱动而不是轮询。
+
+## 手动命令
+
+| 命令 | 作用 |
+|---|---|
+| `dotctl wallpaper set <图片>` | 从任意文件设壁纸（走 `hyprpaper`） |
+| `dotctl wallpaper unset` | 切回纯黑壁纸（保留 hyprpaper 进程） |
+| `dotctl menu power` | Rofi 电源菜单——`Super + L` 也是调它，再按一次关闭 |
+| `dotctl menu clipboard` | Rofi 剪贴板历史，复制后带通知 |
+| `dotctl menu emoji [--paste]` | 彩色 emoji 选择器；`--paste` 复制并发送 Ctrl+V（QQ 用） |
+| `dotctl rofi -show drun` | 切换任意 rofi 菜单：没开就开，已开就关 |
+| `dotctl mpv [profile]` | 立即把 `mpv.conf.{PRF,BAL,SAV}` 链接成 `mpv.conf` |
+| `dotctl reload waybar` | 改完 waybar 配置后重启它 |
+| `dotctl on-battery` | 仅在电池供电时返回 0（给 hypridle 用） |
+| `dotctl doctor` | 检查 hwmon、D-Bus、Hyprland socket 和外部命令 |
+| `dotctl guard --once` | 探测一次 Hyprland 是否活着；不带 `--once` 常驻镜像日志 |
+| `dotctl install --repo-root ~/dotfiles` | 把 `etc/` 部署到 `$HOME`（通常由 `install.sh` 调用） |
+| `dotctl restore [DIR]` | 回滚一次部署（通常由 `install.sh --restore` 调用） |
+
+## 配置自动调用
+
+| 命令 | 调用方 |
+|---|---|
+| `dotctl status temp` | Waybar 温度模块（5 秒轮询） |
+| `dotctl status bt`、`dotctl bt toggle` | Waybar 蓝牙模块（5 秒轮询 + 点击） |
+| `dotctl weather`、`dotctl weather --forecast` | Waybar 天气模块（30 分钟轮询）/ `Super + W` |
+| `dotctl osd volume up\|down\|mute`、`dotctl osd brightness up\|down` | Hyprland 多媒体键 |
+| `dotctl menu clipboard\|emoji\|power\|launcher` | `Super + V`、`Super + .`、`Super + L`、`Super + Space` |
+| `dotctl watch mpv` | `mpv-profile-watch.service`（zbus PropertiesChanged） |
+| `dotctl watch power` | `power-profile.service`（1 秒 sysfs 轮询；只在 AC↔电池转换时动作） |
+| `dotctl guard` | `hyprland-guard.service`（日志镜像 + 卡死抓栈） |
+
+电源 profile watcher 和 TLP 的自动切换一样，只在电源来源变化时动作。拔电后
+如果你手动切到 `balanced` 或 `performance`，它会一直保持到你下次插拔电源。
+
+## 开发
+
+```bash
+cargo test --manifest-path dotctl/Cargo.toml
+cargo clippy --manifest-path dotctl/Cargo.toml --all-targets -- -D warnings
+```
+
+改完 `dotctl/Cargo.toml` 的版本后打 `dotctl-vX.Y.Z` tag 并推送。release
+workflow 会构建 x86_64-musl 静态二进制、校验 tag 与版本一致、发布
+`SHA256SUMS`，并在 Arch 容器里对产物做一次冒烟测试。
