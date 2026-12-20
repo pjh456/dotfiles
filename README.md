@@ -61,6 +61,7 @@ policy and restart pitfalls: [docs/architecture.md](docs/architecture.md).
 
 ```
 ├── install.sh                 # Deploy / restore entrypoint
+├── AGENTS.md                  # AI agent guide (deploy runbook + repo rules)
 ├── dotctl/                    # Rust CLI (single static-musl binary)
 ├── docs/                      # install / architecture / dotctl + zh/ Chinese mirror
 ├── packages/                  # pacman / AUR / apt lists (CI-validated)

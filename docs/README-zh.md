@@ -55,6 +55,7 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 
 ```
 ├── install.sh                 # 部署 / 回滚入口
+├── AGENTS.md                  # AI 代理指南（部署 runbook + 仓库规矩）
 ├── dotctl/                    # Rust CLI（单个静态 musl 二进制）
 ├── docs/                      # install / architecture / dotctl + zh/ 中文镜像
 ├── packages/                  # pacman / AUR / apt 清单（CI 校验）
