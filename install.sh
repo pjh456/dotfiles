@@ -315,7 +315,13 @@ if [ "$with_packages" -eq 1 ]; then
       done
       if [ -n "$helper" ]; then
         echo "installing AUR packages ($helper)..."
-        $SUDO "$helper" -S --needed --noconfirm "${PKGS_AUR[@]}"
+        # AUR helpers refuse to run as root (they escalate via sudo
+        # internally), so invoke them bare as the user owning the checkout.
+        if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
+          sudo -u "$SUDO_USER" -H "$helper" -S --needed --noconfirm "${PKGS_AUR[*]}"
+        else
+          "$helper" -S --needed --noconfirm "${PKGS_AUR[*]}"
+        fi
       else
         echo "note: no AUR helper (yay/paru/buttercup) found, skipped: ${PKGS_AUR[*]}"
         echo "      install manually: yay -S ${PKGS_AUR[*]}"
