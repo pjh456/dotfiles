@@ -34,3 +34,4 @@ libnotify-bin
 curl
 jq
 gdb
+iwd
