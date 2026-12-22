@@ -23,7 +23,10 @@ if [[ -r /usr/share/zinit/zinit.zsh ]]; then
   (( ${+_comps} )) && _comps[zinit]=_zinit
 else
   source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-  source /usr/share/zsh/plugins/zsh-history-substring-search/zsh-history-substring-search.zsh
+  # Debian 没打包 history-substring-search（RFP #950906），缺了就退回普通 ↑ 历史
+  if [[ -r /usr/share/zsh/plugins/zsh-history-substring-search/zsh-history-substring-search.zsh ]]; then
+    source /usr/share/zsh/plugins/zsh-history-substring-search/zsh-history-substring-search.zsh
+  fi
   if [[ -r /usr/share/zsh/plugins/zsh-you-should-use/zsh-you-should-use.plugin.zsh ]]; then
     source /usr/share/zsh/plugins/zsh-you-should-use/zsh-you-should-use.plugin.zsh
   fi
@@ -34,9 +37,11 @@ if [[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.
   source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 fi
 
-# ↑/↓ 按已输入前缀搜索历史
-bindkey '^[[A' history-substring-search-up
-bindkey '^[[B' history-substring-search-down
+# ↑/↓ 按已输入前缀搜索历史（插件缺失时跳过，bindkey 到不存在的 widget 会在按键时报错）
+if (( $+functions[history-substring-search-up] )); then
+  bindkey '^[[A' history-substring-search-up
+  bindkey '^[[B' history-substring-search-down
+fi
 
 # ---- 键位：对齐 bash/readline 习惯（zsh 默认缺这些）----
 bindkey '^[[H' beginning-of-line       # Home
