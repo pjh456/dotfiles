@@ -357,12 +357,14 @@ fi
 ensure_dotctl
 "$DOTCTL" install --repo-root "$REPO_ROOT"
 
-# --- 1b. bash completion for dotctl -----------------------------------------
-# .bashrc sources this file when present; regenerated on every run so it
-# always matches the deployed binary.
+# --- 1b. shell completion for dotctl ----------------------------------------
+# .bashrc/.zshrc source these files when present; regenerated on every run
+# so they always match the deployed binary.
 mkdir -p "$HOME/.local/share/dotctl"
-"$DOTCTL" completion bash > "$HOME/.local/share/dotctl/completion.bash.new"
-mv "$HOME/.local/share/dotctl/completion.bash.new" "$HOME/.local/share/dotctl/completion.bash"
+for shell in bash zsh; do
+  "$DOTCTL" completion "$shell" > "$HOME/.local/share/dotctl/completion.$shell.new"
+  mv "$HOME/.local/share/dotctl/completion.$shell.new" "$HOME/.local/share/dotctl/completion.$shell"
+done
 
 # --- 2. systemd user services ---------------------------------------------
 if [ "$with_systemd" -eq 1 ] && command -v systemctl >/dev/null 2>&1; then
@@ -592,4 +594,4 @@ if [ "$with_sudo" -eq 1 ] && [ -f "$acpi_handler" ]; then
   rm -f "$acpi_patched"
 fi
 
-echo "done. open a new shell (or: source ~/.bashrc)"
+echo "done. open a new shell (or: source ~/.bashrc / ~/.zshrc)"

@@ -19,8 +19,9 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
   裁剪到只剩最新的 5 个；
 - 把固定版本的 `dotctl` release 装到 `~/.local/bin`（校验 checksum；
   `--no-cli` 只使用已有二进制，`--cli-from-source` 强制本地编译）；
-- 为 `dotctl` 生成 bash 补全脚本（`~/.local/share/dotctl/completion.bash`，
-  由 `.bashrc` source）；其他 shell 用 `dotctl completion <shell>` 打印；
+- 为 `dotctl` 生成 bash/zsh 补全脚本（`~/.local/share/dotctl/completion.bash`
+  和 `completion.zsh`，由 `.bashrc`/`.zshrc` source）；其他 shell 用
+  `dotctl completion <shell>` 打印；
 - 启用主程序已安装的会话服务（`systemctl --user`）；
 - 写入按需蓝牙的 NOPASSWD sudoers 规则（`systemctl` start/stop 和
   `rfkill unblock`），并记住已写入，重跑时不再要求输入密码；
@@ -56,7 +57,7 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 
 脚本是幂等的——重复运行安全。
 
-首次运行前，确认以下 `pass` 条目已存在（`.bashrc` 在 shell 启动时读取）：
+首次运行前，确认以下 `pass` 条目已存在（`.bashrc`/`.zshrc` 在 shell 启动时读取）：
 `snyk/token`、`huggingface/token`。
 
 ## Debian 说明

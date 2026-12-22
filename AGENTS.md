@@ -21,7 +21,7 @@ binary `dotctl`. Human docs: `README.md` (English) and `docs/README-zh.md`
 1. Detect the distro. Arch/CachyOS is the primary target; Debian needs
    `testing` (or stable + trixie-backports) — hyprland is not in trixie main.
 2. Before the first run, ensure the `pass` entries `snyk/token` and
-   `huggingface/token` exist (`.bashrc` reads them at shell startup):
+   `huggingface/token` exist (`.bashrc`/`.zshrc` read them at shell startup):
    `pass insert snyk/token` etc. Skip silently if `pass` is not wanted.
 3. Run:
    ```bash
@@ -59,6 +59,8 @@ binary `dotctl`. Human docs: `README.md` (English) and `docs/README-zh.md`
   enabled only when its binary is installed.
 - Packages: lists live in `packages/` (`arch-official`, `arch-aur`,
   `debian`, `debian-manual`); CI validates them against live databases.
+- Shell: `etc/.bashrc` and `etc/.zshrc` (zsh uses a zinit-loaded plugin
+  stack + starship); apply = re-run `install.sh`.
 - New GUI app: follow the Wayland-native policy (see
   `docs/architecture.md`) — `QT_QPA_PLATFORM`, `GDK_BACKEND=wayland`,
   `MOZ_ENABLE_WAYLAND=1`, `ELECTRON_OZONE_PLATFORM_HINT=auto`; XWayland only

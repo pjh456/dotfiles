@@ -22,3 +22,5 @@ redmibook-hwdb-git
 wechat-universal-bwrap
 wemeet-bin
 yetris
+zinit
+zsh-you-should-use

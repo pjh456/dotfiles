@@ -27,6 +27,12 @@ pass
 starship
 fzf
 thefuck
+zsh
+zsh-autosuggestions
+zsh-syntax-highlighting
+zsh-completions
+zsh-history-substring-search
+zoxide
 btop
 fastfetch
 brightnessctl

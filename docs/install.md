@@ -20,8 +20,9 @@ By default:
 - installs the pinned `dotctl` release into `~/.local/bin` (checksum-verified;
   `--no-cli` leaves an existing binary alone, `--cli-from-source` forces a
   local build);
-- generates bash completion for `dotctl` (`~/.local/share/dotctl/completion.bash`,
-  sourced by `.bashrc`); other shells: `dotctl completion <shell>`;
+- generates bash and zsh completion for `dotctl` (`~/.local/share/dotctl/completion.bash`
+  and `completion.zsh`, sourced by `.bashrc`/`.zshrc`); other shells:
+  `dotctl completion <shell>`;
 - enables the session services whose binaries are installed (`systemctl --user`);
 - writes the NOPASSWD sudoers rule for on-demand bluetooth (`systemctl`
   start/stop plus `rfkill unblock`) and remembers it, so re-runs don't ask
@@ -62,8 +63,8 @@ Companion packages are excluded together: `--no-tlp` also excludes
 
 The script is idempotent — re-running it is safe.
 
-Before the first run, make sure these `pass` entries exist (`.bashrc` reads
-them at shell startup): `snyk/token`, `huggingface/token`.
+Before the first run, make sure these `pass` entries exist (`.bashrc`/`.zshrc`
+read them at shell startup): `snyk/token`, `huggingface/token`.
 
 ## Debian notes
 
