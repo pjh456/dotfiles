@@ -3,6 +3,8 @@
 #
 
 # ---- 历史 ----
+# Arch 的 zsh 不给 HISTFILE 默认值（环境里没设就是空 = 永不落盘），显式指定
+HISTFILE="$HOME/.zsh_history"
 HISTSIZE=50000
 SAVEHIST=50000
 setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_ALL_DUPS
