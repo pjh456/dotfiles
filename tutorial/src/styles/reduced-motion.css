@@ -1,0 +1,42 @@
+@media (prefers-reduced-motion: reduce) {
+  .osd-host {
+    animation: none;
+  }
+
+  .shortcut-card {
+    animation: none;
+  }
+
+  .interaction-capture,
+  .interaction-view-toggle,
+  .shortcut-card__ok {
+    transition: none;
+  }
+
+  .keyboard-layer.is-entering,
+  .keyboard-layer.is-exiting {
+    animation: none;
+  }
+
+  .keyboard-layer.is-exiting {
+    opacity: 0;
+  }
+
+  .flat-key.is-hinted .flat-key__glow,
+  .flat-key.is-hinted .flat-key__tint,
+  .flat-key.is-hinted .flat-key__ring {
+    animation: none;
+  }
+
+  .flat-key.is-hinted .flat-key__glow {
+    opacity: 0.45;
+  }
+
+  .flat-key.is-hinted .flat-key__tint {
+    opacity: 0.14;
+  }
+
+  .flat-key.is-hinted .flat-key__ring {
+    opacity: 0.75;
+  }
+}

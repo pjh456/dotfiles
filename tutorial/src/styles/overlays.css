@@ -1,0 +1,123 @@
+.waybar-host {
+  position: absolute;
+  z-index: 10;
+}
+
+.osd-host {
+  position: absolute;
+  left: 50%;
+  bottom: 76px;
+  z-index: 30;
+  width: 320px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: osd-in 160ms ease-out;
+}
+
+@keyframes osd-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.interaction-hud {
+  position: absolute;
+  left: 24px;
+  bottom: 52px;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: calc(100% - 48px);
+  pointer-events: none;
+}
+
+.interaction-submap {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--desktop-accent) 42%, transparent);
+  background: color-mix(in srgb, var(--desktop-accent) 14%, var(--desktop-window-surface));
+  color: var(--desktop-accent);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.interaction-strip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 7px 11px 7px 13px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--desktop-text) 12%, transparent);
+  background: color-mix(in srgb, var(--desktop-window-surface) 88%, transparent);
+  color: color-mix(in srgb, var(--desktop-text) 84%, transparent);
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+
+.interaction-strip__hint {
+  white-space: nowrap;
+}
+
+.interaction-strip__status {
+  color: color-mix(in srgb, var(--desktop-text) 92%, transparent);
+  white-space: nowrap;
+}
+
+.interaction-capture,
+.interaction-view-toggle {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--desktop-accent) 45%, transparent);
+  background: transparent;
+  color: var(--desktop-accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.interaction-capture:hover,
+.interaction-view-toggle:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--desktop-accent) 14%, transparent);
+}
+
+.interaction-capture.is-active {
+  background: var(--desktop-accent);
+  color: var(--desktop-base);
+}
+
+.interaction-capture.is-unsupported,
+.interaction-view-toggle.is-unsupported {
+  border-color: color-mix(in srgb, var(--desktop-text) 20%, transparent);
+  color: color-mix(in srgb, var(--desktop-text) 62%, transparent);
+}
+
+.interaction-view-toggle:disabled {
+  cursor: default;
+}
+
+.interaction-capture:focus-visible,
+.interaction-view-toggle:focus-visible {
+  outline: 2px solid var(--desktop-accent);
+  outline-offset: 2px;
+}
+
