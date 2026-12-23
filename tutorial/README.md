@@ -58,25 +58,29 @@ tutorial/
 ├── index.html                 # 页面入口（中文标题/描述、本地 favicon）
 ├── src/
 │   ├── App.tsx / main.tsx     # React 挂载
-│   ├── styles.css             # 页面外壳、视图切换过渡、HUD、卡片、平面视图样式
+│   ├── styles.css             # 导入按界面区域拆分的样式（样式顺序保持原样）
+│   ├── styles/                # base / keyboard / overlays / shortcut-card / reduced-motion
 │   ├── generated/             # desktop.json（导出产物，gitignore）
-│   ├── data/                  # 配置包加载/校验、类型、颜色与桌面摘要测试
+│   ├── data/                  # 配置包加载/校验、类型、颜色与桌面数据测试
 │   ├── desktop/               # 桌面外壳：主题变量、Waybar、Hyprland 边框、
-│   │                          #   OSD、模拟桌面状态、Shadow DOM 宿主、舞台缩放
-│   ├── keyboard/              # 3D 与平面键盘：布局、几何、材质、字符贴图、
-│   │                          #   按压弹簧、快捷键呼吸高亮、视图模式与切换、
-│   │                          #   WebGL 探测/回退、平面 SVG 视图
+│   │                          #   OSD、模拟桌面状态（state/）、模块视图与组件、
+│   │                          #   Shadow DOM 宿主、舞台缩放
+│   ├── keyboard/              # 键盘视图，按职责分组并通过 barrel 导出：
+│   │   ├── model/             #   共用布局、键令牌、配色、按压状态、呼吸参数
+│   │   ├── flat/              #   平面视图：布局、板面装饰、键帽/字符、指针钩子
+│   │   ├── three/             #   3D 场景：几何（geometry/）、字符贴图、材质、
+│   │   │                      #   键盘/部件、弹簧与呼吸动画、灯光环境、Canvas
+│   │   └── view/              #   视图模式与持久化、纯过渡状态机、Hook、错误边界
 │   ├── interaction/           # 快捷键交互层：绑定模型、提示计算、状态机、
-│   │                          #   桌面效果映射、全屏捕获、HUD 与快捷键卡片
+│   │                          #   桌面效果映射、捕获钩子、HUD 与快捷键卡片
 │   └── assets/fonts/          # 本地 Nerd Font 子集（WOFF2 + OFL 许可证）
 └── scripts/subset-font.py     # 重新生成字体子集
 ```
 
-`keyboard/` 中常用的几个模块：`layout.ts`（80 键配列与装饰数据）、`geometry.ts`
-（3D 几何与加厚外壳）、`palette.ts`（视觉参考配色）、`KeyboardScene.tsx` /
-`KeyboardStage.tsx`（3D）、`FlatKeyboard.tsx` / `flatLayout.ts`（平面视图）、
-`KeyboardView.tsx`（视图切换与错误边界）、`viewMode.ts`（模式持久化与 WebGL
-探测）、`hintPulse.ts`（3D/平面共用的呼吸周期）。
+跨目录只通过稳定的 barrel 导入：`desktop/` 使用 `keyboard/` 与 `interaction/`
+的公开入口，`interaction/` 只依赖 `keyboard/model` 的纯数据模型；`keyboard/model`
+不依赖 React 组件或 3D 渲染实现。`keyboard/view/transition.ts` 是纯函数状态机，
+负责视图切换、等待 3D 就绪、反转过渡与超时回退，并有独立单元测试。
 
 ## 怎么玩
 
