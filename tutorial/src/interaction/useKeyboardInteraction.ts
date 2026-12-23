@@ -66,14 +66,14 @@ export function useKeyboardInteraction() {
   }, [controller]);
 
   const onKeyPointerDown = useCallback(
-    (token: string) => {
-      controller.pointerDown(token);
+    (token: string, keyId?: string) => {
+      controller.pointerDown(token, keyId);
     },
     [controller],
   );
   const onKeyPointerUp = useCallback(
-    (token: string) => {
-      controller.pointerUp(token);
+    (token: string, keyId?: string) => {
+      controller.pointerUp(token, keyId);
     },
     [controller],
   );

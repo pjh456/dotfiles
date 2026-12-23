@@ -33,8 +33,8 @@ export interface KeyboardStageProps {
   hintTokens?: ReadonlySet<string>;
   /** Accent color for the breathing hint glow. */
   hintColor?: string;
-  onKeyPointerDown?: (token: string) => void;
-  onKeyPointerUp?: (token: string) => void;
+  onKeyPointerDown?: (token: string, keyId?: string) => void;
+  onKeyPointerUp?: (token: string, keyId?: string) => void;
 }
 
 /**

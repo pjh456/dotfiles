@@ -1,4 +1,5 @@
 import {
+  getKeyById,
   getKeysByToken,
   keyIdForToken,
   normalizeToken,
@@ -38,11 +39,14 @@ export type EffectHandler = (binding: NormalizedBinding) => void;
  * Pure keyboard interaction state machine.
  *
  * State is split into physical key ids, pointer-held key ids and sticky
- * modifier tokens. Binding matching unions the canonical tokens, while the
- * visual pressed set keeps physical key ids so only the physical side that
- * was pressed moves. Overlay cards are modal: only Enter or OK closes them,
- * transient presses are consumed on close, and sticky locks survive so the
- * user can try another shortcut with the same modifier.
+ * modifier tokens mapped to the physical side that owns the lock. Binding
+ * matching unions the canonical tokens, while the visual pressed set keeps
+ * physical key ids so only the side that was pressed or clicked moves. There
+ * is one sticky lock per modifier: clicking the other side switches the lock
+ * to that side, and clicking the owning side again releases it. Overlay cards
+ * are modal: only Enter or OK closes them, transient presses are consumed on
+ * close, and sticky locks survive so the user can try another shortcut with
+ * the same modifier.
  */
 export class InteractionController {
   private readonly model: BindingModel;
@@ -50,7 +54,8 @@ export class InteractionController {
   private readonly listeners = new Set<() => void>();
   private readonly physicalKeys = new Set<string>();
   private readonly pointerKeys = new Set<string>();
-  private readonly stickyModifiers = new Set<string>();
+  /** Canonical modifier token -> physical key id that owns the sticky lock. */
+  private readonly stickyModifiers = new Map<string, string>();
   /** Keys consumed by closing a card; ignored until their keyup arrives. */
   private readonly suppressedKeys = new Set<string>();
   private overlay: NormalizedBinding | null = null;
@@ -77,7 +82,7 @@ export class InteractionController {
   getSnapshot = (): InteractionSnapshot => this.snapshot;
 
   private heldTokens(): Set<string> {
-    const tokens = new Set<string>(this.stickyModifiers);
+    const tokens = new Set<string>(this.stickyModifiers.keys());
     for (const keyId of this.physicalKeys) {
       const token = tokenForKeyId(keyId);
       if (token) tokens.add(token);
@@ -90,7 +95,8 @@ export class InteractionController {
   }
 
   private pressedTargets(): Set<string> {
-    const pressed = new Set<string>(this.stickyModifiers);
+    const pressed = new Set<string>();
+    for (const keyId of this.stickyModifiers.values()) pressed.add(keyId);
     for (const keyId of this.physicalKeys) pressed.add(keyId);
     for (const keyId of this.pointerKeys) pressed.add(keyId);
     return pressed;
@@ -101,7 +107,7 @@ export class InteractionController {
     return {
       pressedTokens: this.pressedTargets(),
       heldTokens,
-      stickyModifiers: new Set(this.stickyModifiers),
+      stickyModifiers: new Set(this.stickyModifiers.keys()),
       activeSubmap: this.activeSubmap,
       overlay: this.overlay,
       hints: computeHints(this.model, {
@@ -211,25 +217,39 @@ export class InteractionController {
     if (this.physicalKeys.delete(resolved.keyId)) this.refresh();
   }
 
-  pointerDown(rawToken: string): InteractionResult {
+  private resolvePointerKeyId(
+    token: string,
+    rawKeyId: string | undefined,
+  ): string | undefined {
+    if (
+      rawKeyId &&
+      getKeyById(rawKeyId) &&
+      tokenForKeyId(rawKeyId) === token
+    ) {
+      return rawKeyId;
+    }
+    return keyIdForToken(token);
+  }
+
+  pointerDown(rawToken: string, rawKeyId?: string): InteractionResult {
     const token = normalizeToken(rawToken);
     if (getKeysByToken(token).length === 0) return { type: "ignored" };
     if (this.overlay) return { type: "ignored" };
 
     if (isModifierToken(token)) {
-      let locked: boolean;
-      if (this.stickyModifiers.has(token)) {
+      const keyId = this.resolvePointerKeyId(token, rawKeyId);
+      if (!keyId) return { type: "ignored" };
+      if (this.stickyModifiers.get(token) === keyId) {
         this.stickyModifiers.delete(token);
-        locked = false;
-      } else {
-        this.stickyModifiers.add(token);
-        locked = true;
+        this.refresh();
+        return { type: "toggled", modifier: token, locked: false };
       }
+      this.stickyModifiers.set(token, keyId);
       this.refresh();
-      return { type: "toggled", modifier: token, locked };
+      return { type: "toggled", modifier: token, locked: true };
     }
 
-    const keyId = keyIdForToken(token);
+    const keyId = this.resolvePointerKeyId(token, rawKeyId);
     if (!keyId) return { type: "ignored" };
     if (this.pointerKeys.has(keyId)) return { type: "ignored" };
     this.pointerKeys.add(keyId);
@@ -246,10 +266,10 @@ export class InteractionController {
     return { type: "pressed" };
   }
 
-  pointerUp(rawToken: string): void {
+  pointerUp(rawToken: string, rawKeyId?: string): void {
     const token = normalizeToken(rawToken);
     if (isModifierToken(token)) return;
-    const keyId = keyIdForToken(token);
+    const keyId = this.resolvePointerKeyId(token, rawKeyId);
     if (keyId && this.pointerKeys.delete(keyId)) this.refresh();
   }
 

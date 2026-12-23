@@ -2,8 +2,8 @@ import type { KeyDef } from "./layout";
 import { normalizeToken, resolveKeyIds } from "./tokens";
 
 export interface KeyboardPointerCallbacks {
-  onKeyPointerDown?: (token: string) => void;
-  onKeyPointerUp?: (token: string) => void;
+  onKeyPointerDown?: (token: string, keyId?: string) => void;
+  onKeyPointerUp?: (token: string, keyId?: string) => void;
 }
 
 interface ActivePointer {
@@ -65,7 +65,7 @@ export class KeyboardPressStore {
     const token = normalizeToken(key.token);
     this.localPressed.add(key.id);
     this.activePointers.set(pointerId, { keyId: key.id, token });
-    this.callbacks.onKeyPointerDown?.(token);
+    this.callbacks.onKeyPointerDown?.(token, key.id);
     this.invalidate?.();
   }
 
@@ -77,7 +77,7 @@ export class KeyboardPressStore {
       (entry) => entry.keyId === active.keyId,
     );
     if (!stillHeld) this.localPressed.delete(active.keyId);
-    this.callbacks.onKeyPointerUp?.(active.token);
+    this.callbacks.onKeyPointerUp?.(active.token, active.keyId);
     this.invalidate?.();
   }
 

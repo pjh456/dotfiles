@@ -16,27 +16,54 @@ describe("keyboard press store", () => {
       invalidated += 1;
     };
     store.setCallbacks({
-      onKeyPointerDown: (token) => events.push(`down:${token}`),
-      onKeyPointerUp: (token) => events.push(`up:${token}`),
+      onKeyPointerDown: (token, keyId) =>
+        events.push(`down:${token}:${keyId}`),
+      onKeyPointerUp: (token, keyId) => events.push(`up:${token}:${keyId}`),
     });
 
     store.pointerDown(space, 1);
     expect(store.isPressed("space")).toBe(true);
-    expect(events).toEqual(["down:Space"]);
+    expect(events).toEqual(["down:Space:space"]);
     expect(invalidated).toBe(1);
 
     // Pressing another key with the same pointer releases the previous one.
     store.pointerDown(shiftLeft, 1);
     expect(store.isPressed("space")).toBe(false);
     expect(store.isPressed("shift-left")).toBe(true);
-    expect(events).toEqual(["down:Space", "up:Space", "down:SHIFT"]);
+    expect(events).toEqual([
+      "down:Space:space",
+      "up:Space:space",
+      "down:SHIFT:shift-left",
+    ]);
 
     store.pointerUp(1);
     expect(store.isPressed("shift-left")).toBe(false);
-    expect(events).toEqual(["down:Space", "up:Space", "down:SHIFT", "up:SHIFT"]);
+    expect(events).toEqual([
+      "down:Space:space",
+      "up:Space:space",
+      "down:SHIFT:shift-left",
+      "up:SHIFT:shift-left",
+    ]);
 
     // Unknown pointer ids are harmless.
     store.pointerUp(99);
+  });
+
+  test("passes the clicked physical key id for both modifier sides", () => {
+    const store = new KeyboardPressStore();
+    const events: string[] = [];
+    store.setCallbacks({
+      onKeyPointerDown: (token, keyId) => events.push(`${token}:${keyId}`),
+    });
+    store.pointerDown(shiftLeft, 1);
+    store.pointerDown(shiftRight, 2);
+    expect(events).toEqual(["SHIFT:shift-left", "SHIFT:shift-right"]);
+    // Token-only callbacks remain compatible because token stays the first arg.
+    const tokens: string[] = [];
+    store.setCallbacks({ onKeyPointerDown: (token) => tokens.push(token) });
+    store.pointerDown(shiftRight, 3);
+    expect(tokens).toEqual(["SHIFT"]);
+    store.clearPointers();
   });
 
   test("clears stuck pointers on blur and handles shared keys", () => {

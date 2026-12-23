@@ -69,7 +69,7 @@ describe("interaction controller", () => {
     expect(controller.getSnapshot().pressedTokens.size).toBe(0);
   });
 
-  test("clicks on modifier keycaps toggle sticky locks", () => {
+  test("clicks on modifier keycaps toggle sticky locks on the clicked side", () => {
     const { controller } = create();
     expect(controller.pointerDown("SUPER")).toEqual({
       type: "toggled",
@@ -77,7 +77,9 @@ describe("interaction controller", () => {
       locked: true,
     });
     expect(controller.getSnapshot().heldTokens).toEqual(new Set(["SUPER"]));
-    expect(controller.getSnapshot().pressedTokens).toEqual(new Set(["SUPER"]));
+    expect(controller.getSnapshot().pressedTokens).toEqual(
+      new Set(["super-left"]),
+    );
     // The pointer release must not clear the lock.
     controller.pointerUp("SUPER");
     expect(controller.getSnapshot().stickyModifiers).toEqual(
@@ -90,11 +92,82 @@ describe("interaction controller", () => {
       locked: false,
     });
     expect(controller.getSnapshot().heldTokens.size).toBe(0);
+    expect(controller.getSnapshot().pressedTokens.size).toBe(0);
+  });
+
+  test("sticky modifier locks highlight only the clicked side and switch sides", () => {
+    const { controller, effects } = create();
+    expect(controller.pointerDown("SHIFT", "shift-right")).toEqual({
+      type: "toggled",
+      modifier: "SHIFT",
+      locked: true,
+    });
+    expect(controller.getSnapshot().pressedTokens).toEqual(
+      new Set(["shift-right"]),
+    );
+    expect(controller.getSnapshot().heldTokens).toEqual(new Set(["SHIFT"]));
+    expect(controller.getSnapshot().stickyModifiers).toEqual(
+      new Set(["SHIFT"]),
+    );
+
+    // Clicking the other side moves the single sticky lock to that side.
+    expect(controller.pointerDown("SHIFT", "shift-left")).toEqual({
+      type: "toggled",
+      modifier: "SHIFT",
+      locked: true,
+    });
+    expect(controller.getSnapshot().pressedTokens).toEqual(
+      new Set(["shift-left"]),
+    );
+    expect(controller.getSnapshot().stickyModifiers).toEqual(
+      new Set(["SHIFT"]),
+    );
+
+    // Matching stays canonical, so a shortcut still sees SHIFT.
+    controller.pointerDown("SUPER", "super-left");
+    expect(controller.pointerDown("1", "digit-1")).toEqual({
+      type: "triggered",
+      binding: bindingByKeys("SUPER + Shift + 1"),
+    });
+    expect(effects).toEqual(["SUPER + Shift + 1"]);
+    expect(controller.getSnapshot().pressedTokens).toEqual(
+      new Set(["super-left", "shift-left", "digit-1"]),
+    );
+    controller.pointerUp("1", "digit-1");
+    controller.closeOverlay();
+    controller.pointerDown("SUPER", "super-left");
+
+    // Clicking either side toggles the one lock off without leaking tokens.
+    expect(controller.pointerDown("SHIFT", "shift-right")).toEqual({
+      type: "toggled",
+      modifier: "SHIFT",
+      locked: true,
+    });
+    expect(controller.pointerDown("SHIFT", "shift-right")).toEqual({
+      type: "toggled",
+      modifier: "SHIFT",
+      locked: false,
+    });
+    const snapshot = controller.getSnapshot();
+    expect(snapshot.pressedTokens.size).toBe(0);
+    expect(snapshot.heldTokens.size).toBe(0);
+    expect(snapshot.stickyModifiers.size).toBe(0);
+
+    // Mismatched key ids fall back to the token's primary physical key.
+    expect(controller.pointerDown("SHIFT", "alt-left")).toEqual({
+      type: "toggled",
+      modifier: "SHIFT",
+      locked: true,
+    });
+    expect(controller.getSnapshot().pressedTokens).toEqual(
+      new Set(["shift-left"]),
+    );
+    controller.pointerDown("SHIFT", "shift-left");
   });
 
   test("a sticky lock unions with physical modifiers and survives keyup", () => {
     const { controller } = create();
-    controller.pointerDown("SUPER");
+    controller.pointerDown("SUPER", "super-left");
     controller.keyDown("MetaLeft");
     controller.keyUp("MetaLeft");
     expect(controller.getSnapshot().heldTokens).toEqual(new Set(["SUPER"]));
@@ -103,8 +176,8 @@ describe("interaction controller", () => {
     );
 
     controller.keyDown("MetaLeft");
-    expect([...controller.getSnapshot().pressedTokens].sort()).toEqual([
-      "SUPER",
+    // The lock and the physical press share one key id, so it appears once.
+    expect([...controller.getSnapshot().pressedTokens]).toEqual([
       "super-left",
     ]);
   });
@@ -179,7 +252,9 @@ describe("interaction controller", () => {
     expect(controller.getSnapshot().stickyModifiers).toEqual(
       new Set(["SUPER"]),
     );
-    expect(controller.getSnapshot().pressedTokens).toEqual(new Set(["SUPER"]));
+    expect(controller.getSnapshot().pressedTokens).toEqual(
+      new Set(["super-left"]),
+    );
     expect(controller.getSnapshot().heldTokens).toEqual(new Set(["SUPER"]));
   });
 
