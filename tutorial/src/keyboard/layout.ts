@@ -62,7 +62,7 @@ export const BOARD_COLUMNS = 16;
 export const BOARD_ROWS = 6;
 export const BOARD_KEY_COUNT = 80;
 
-export const ROW_SCULPT_HEIGHT = [0.48, 0.46, 0.42, 0.39, 0.405, 0.44] as const;
+export const ROW_SCULPT_HEIGHT = [0.6, 0.57, 0.52, 0.49, 0.51, 0.55] as const;
 export const ROW_SCULPT_TOP_SHIFT = [
   -0.04, -0.025, -0.01, 0.008, 0.022, 0.04,
 ] as const;
@@ -84,9 +84,9 @@ export const KEYBOARD_DECOR = {
   knob: {
     centerX: 15.5,
     centerRow: 0.5,
-    radius: 0.37,
-    baseRadius: 0.46,
-    height: 0.3,
+    radius: 0.42,
+    baseRadius: 0.48,
+    height: 0.37,
   },
   /** Glossy inset badge in the right column, spanning rows 3 and 4. */
   badge: {
