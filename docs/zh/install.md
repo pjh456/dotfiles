@@ -22,9 +22,10 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 - 为 `dotctl` 生成 bash/zsh 补全脚本（`~/.local/share/dotctl/completion.bash`
   和 `completion.zsh`，由 `.bashrc`/`.zshrc` source）；其他 shell 用
   `dotctl completion <shell>` 打印；
-- 把 zinit clone 到 `~/.local/share/zinit/zinit.git`（缺 git 时退回
-  tarball）；`.zshrc` 通过它从 GitHub 加载整套 zsh 插件，不再依赖
-  发行版的 zsh 插件包；
+- 调用 `dotctl sync`，按 `packages/bundle.toml` 安装固定的用户态包栈：
+  GitHub release 装入 `~/.local/bin`，pip 包走 `--user`，zinit clone 到
+  `~/.local/share/zinit/zinit.git`（缺 git 时退回 tarball）；`.zshrc`
+  通过它从 GitHub 加载整套 zsh 插件，不再依赖发行版的 zsh 插件包；
 - 启用主程序已安装的会话服务（`systemctl --user`）；
 - 写入按需蓝牙的 NOPASSWD sudoers 规则（`systemctl` start/stop 和
   `rfkill unblock`），并记住已写入，重跑时不再要求输入密码；

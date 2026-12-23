@@ -366,17 +366,16 @@ for shell in bash zsh; do
   mv "$HOME/.local/share/dotctl/completion.$shell.new" "$HOME/.local/share/dotctl/completion.$shell"
 done
 
-# --- 1c. zinit (git) — 发行版无关的 zsh 插件管理器，.zshrc 依赖它 ----
-ZINIT_HOME="$HOME/.local/share/zinit/zinit.git"
-if [ ! -d "$ZINIT_HOME/.git" ]; then
-  mkdir -p "$(dirname "$ZINIT_HOME")"
-  if command -v git >/dev/null 2>&1; then
-    git clone --depth 1 https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
-  else
-    curl -fsSL https://github.com/zdharma-continuum/zinit/archive/refs/heads/master.tar.gz |
-      tar xz -C "$(dirname "$ZINIT_HOME")"
-    mv "$(dirname "$ZINIT_HOME")/zinit-master" "$ZINIT_HOME"
-  fi
+# --- 1c. pinned user stack via dotctl sync ----------------------------------
+# zinit, the pinned GitHub releases and the pip packages all belong to
+# `dotctl sync`; re-resolve so --no-cli without any binary degrades to a
+# note instead of an error.
+DOTCTL=""
+ensure_dotctl_available
+if [ -n "$DOTCTL" ]; then
+  "$DOTCTL" sync --repo-root "$REPO_ROOT"
+else
+  echo "note: dotctl unavailable; skipped zinit/release/pip sync"
 fi
 
 # --- 2. systemd user services ---------------------------------------------
