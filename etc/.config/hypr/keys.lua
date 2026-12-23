@@ -1,74 +1,130 @@
+-- Loads declarative keybinding data from bindings.lua and registers it with
+-- Hyprland. All runtime behavior (handlers, option/action resolution) lives
+-- here so bindings.lua stays pure data.
+
 local notify = require("notify")
+local config = require("bindings")
 
-local mainMod = "SUPER"
+local function fail(message)
+	error("keybinds: " .. message, 0)
+end
 
-hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("foot"))
+-- Canonical keys in bindings.lua are human-readable. Hyprland accepts
+-- Escape/Left/Shift directly (verified with --verify-config); only the
+-- period symbol needs Hyprland's keysym name.
+local KEY_ALIASES = {
+	["SUPER + ."] = "SUPER + period",
+}
 
-hl.bind(mainMod .. " + Q", hl.dsp.window.close())
+local function hypr_keys(keys)
+	return KEY_ALIASES[keys] or keys
+end
 
-hl.bind(mainMod .. " + code:9", hl.dsp.exit())
-
-hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("~/.local/bin/dotctl rofi -show drun"))
+local handlers = {}
 
 -- Color emoji picker (Windows Win+.): inserts into the focused window when
 -- wtype is installed, otherwise copies the emoji and asks for Ctrl+V. QQ
 -- ignores synthesized emoji keys, so it gets clipboard + Ctrl+V instead.
-hl.bind(mainMod .. " + period", function()
+handlers.emoji = function()
 	local w = hl.get_active_window()
 	local app = w and w.class or ""
 	local paste = app == "QQ" or app == "qq" or app == "linuxqq" or app == "com.tencent.qq"
 	hl.exec_cmd("~/.local/bin/dotctl menu emoji" .. (paste and " --paste" or ""))
-end)
-
-hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("~/.local/bin/dotctl menu power"))
-
-hl.bind("ALT + Tab", hl.dsp.exec_cmd("hyprswitch simple"))
-
-hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("~/.local/bin/dotctl menu clipboard"))
-
--- Weather: same popup as clicking the top-left waybar weather module.
--- Waybar tooltips cannot be triggered from a keybind, so this opens the
--- cached 7-day rofi forecast instead.
-hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("~/.local/bin/dotctl weather --forecast"))
-
-hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("swaync-client -t -sw"))
-
-hl.bind(mainMod .. " + F5", function()
-	hl.exec_cmd("hyprctl reload && ~/.local/bin/dotctl reload waybar")
-	notify.ok("Config", "Reloaded")
-end)
-
-hl.bind("CTRL + ALT + A", hl.dsp.exec_cmd("hyprshot -m region --freeze --clipboard-only && cliphist store"))
-
--- Media keys drive the same OSD the waybar widgets use.
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("~/.local/bin/dotctl osd volume up"), { repeating = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("~/.local/bin/dotctl osd volume down"), { repeating = true })
-hl.bind("XF86AudioMute", hl.dsp.exec_cmd("~/.local/bin/dotctl osd volume mute"))
-hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("~/.local/bin/dotctl osd brightness up"), { repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("~/.local/bin/dotctl osd brightness down"), { repeating = true })
-
-hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
-
-local dirs = { "left", "right", "up", "down" }
-for _, d in ipairs(dirs) do
-	hl.bind(mainMod .. " + " .. d, hl.dsp.focus({ direction = d }))
 end
 
-for i = 1, 5 do
-	hl.bind(mainMod .. " + " .. i, hl.dsp.focus({ workspace = i }))
-	hl.bind(mainMod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+local function resolve_dsp(path, args)
+	local node = hl.dsp
+	for part in tostring(path):gmatch("[^%.]+") do
+		if type(node) ~= "table" then
+			node = nil
+			break
+		end
+		node = node[part]
+	end
+	if type(node) ~= "function" then
+		fail("unknown dispatcher: " .. tostring(path))
+	end
+	if args == nil then
+		return node()
+	end
+	return node(args)
 end
 
-hl.bind(mainMod .. " + R", hl.dsp.submap("resize"))
+local function build_exec(binding)
+	if type(binding.exec) ~= "string" then
+		fail("exec must be a string")
+	end
+	if binding.notify == nil then
+		return hl.dsp.exec_cmd(binding.exec)
+	end
+	local spec = binding.notify
+	local send = notify[spec.level]
+	if type(send) ~= "function" then
+		fail("unknown notify level: " .. tostring(spec.level))
+	end
+	return function()
+		hl.exec_cmd(binding.exec)
+		send(spec.title, spec.message)
+	end
+end
 
-hl.define_submap("resize", function()
-	hl.bind("left",   hl.dsp.window.resize({ x = -30, y = 0, relative = true }), { repeating = true })
-	hl.bind("right",  hl.dsp.window.resize({ x = 30, y = 0, relative = true }), { repeating = true })
-	hl.bind("up",     hl.dsp.window.resize({ x = 0, y = -30, relative = true }), { repeating = true })
-	hl.bind("down",   hl.dsp.window.resize({ x = 0, y = 30, relative = true }), { repeating = true })
-	hl.bind(mainMod .. " + R", hl.dsp.submap("reset"))
-	hl.bind("escape", hl.dsp.submap("reset"))
-end)
+local function build_action(binding)
+	local kinds = 0
+	for _, field in ipairs({ "exec", "dsp", "handler" }) do
+		if binding[field] ~= nil then
+			kinds = kinds + 1
+		end
+	end
+	if kinds ~= 1 then
+		fail("binding " .. tostring(binding.keys) .. " needs exactly one action")
+	end
+	if binding.exec ~= nil then
+		return build_exec(binding)
+	end
+	if binding.dsp ~= nil then
+		return resolve_dsp(binding.dsp, binding.args)
+	end
+	local handler = handlers[binding.handler]
+	if type(handler) ~= "function" then
+		fail("unknown handler: " .. tostring(binding.handler))
+	end
+	return handler
+end
+
+local function register(binding)
+	if type(binding) ~= "table" then
+		fail("binding must be a table")
+	end
+	if type(binding.keys) ~= "string" then
+		fail("binding is missing keys")
+	end
+	hl.bind(hypr_keys(binding.keys), build_action(binding), binding.options)
+end
+
+local function sorted_keys(table_value)
+	local keys = {}
+	for key in pairs(table_value) do
+		keys[#keys + 1] = key
+	end
+	table.sort(keys)
+	return keys
+end
+
+for _, binding in ipairs(config.bindings or {}) do
+	register(binding)
+end
+
+for _, name in ipairs(sorted_keys(config.submaps or {})) do
+	local submap = config.submaps[name]
+	if type(submap) ~= "table" or type(submap.bindings) ~= "table" then
+		fail("submap " .. tostring(name) .. " is missing bindings")
+	end
+	hl.define_submap(name, function()
+		for _, binding in ipairs(submap.bindings) do
+			register(binding)
+		end
+	end)
+end
 
 hl.on("keybinds.submap", function(name)
 	if name == "resize" then
