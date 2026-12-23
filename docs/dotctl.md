@@ -15,7 +15,9 @@ the installed binary alone (the installer still needs an existing one or
 The hot paths avoid the old process fan-out: `status temp` reads hwmon
 directly (~0.5ms instead of ~20ms for `sensors | awk`), `status bt` never
 spawns `bluetoothctl` (which can block for minutes when the service is
-stopped), and the mpv/power watchers are event-driven instead of polling.
+stopped), the mpv watcher is event-driven over D-Bus, and the power
+watcher reads three sysfs files once a second (acting only on AC/battery
+transitions).
 
 ## Manual commands
 
@@ -83,7 +85,8 @@ and timezone and is refreshed after a config change.
 | `dotctl status bt`, `dotctl bt toggle` | Waybar Bluetooth module (5s poll + click) |
 | `dotctl weather`, `dotctl weather --forecast` | Waybar weather module (30 min poll) / `Super + W` |
 | `dotctl osd volume up\|down\|mute`, `dotctl osd brightness up\|down` | Hyprland media keys |
-| `dotctl menu clipboard\|emoji\|power\|launcher` | `Super + V`, `Super + .`, `Super + L`, `Super + Space` |
+| `dotctl menu clipboard\|emoji\|power` | `Super + V`, `Super + .`, `Super + L` |
+| `dotctl rofi -show drun` | `Super + Space`, Waybar bottom-left Menu |
 | `dotctl watch mpv` | `mpv-profile-watch.service` (zbus PropertiesChanged) |
 | `dotctl watch power` | `power-profile.service` (1s sysfs poll; only acts on AC↔battery transitions) |
 | `dotctl guard` | `hyprland-guard.service` (log mirror + hang capture) |

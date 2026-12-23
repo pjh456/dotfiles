@@ -22,8 +22,9 @@ and rollback: [docs/install.md](docs/install.md).
 
 ## Architecture
 
-Every daemon binds to `hyprland-session.target` via `systemd --user`:
-services start with the session and are cleaned up when Hyprland exits.
+Every session daemon binds to `hyprland-session.target` via `systemd --user`:
+services start with the session and are cleaned up when Hyprland exits
+(`mpv-profile-watch` runs on `default.target` because it only needs D-Bus).
 Bluetooth is on-demand to save battery. Full topology, Wayland-native
 policy and restart pitfalls: [docs/architecture.md](docs/architecture.md).
 
@@ -41,9 +42,9 @@ policy and restart pitfalls: [docs/architecture.md](docs/architecture.md).
 | `Super + W`           | Weather popup (same 7-day forecast as clicking the top-left Waybar module) |
 | `Super + N`           | Toggle notification center (swaync)              |
 | `Super + F5`          | Reload Hyprland + restart Waybar                 |
-| `Ctrl + Alt + A`      | Screenshot region (grim + slurp)                 |
+| `Ctrl + Alt + A`      | Screenshot region (`hyprshot` region + freeze, copies to clipboard) |
 | `Super + F`           | Fullscreen                                       |
-| Waybar Bluetooth icon | Click: start `bluetooth.service` + power on adapter, then open `blueman-manager` (no-op if already on) |
+| Waybar Bluetooth icon | Click: unblock rfkill, start `bluetooth.service` + power on adapter, then open `blueman-manager` (if already active it just opens the manager) |
 | `Super + 1-5`         | Switch workspace                                 |
 | `Super + Shift + 1-5` | Move window to workspace                         |
 | `Super + R`           | Resize mode (arrow keys to resize)               |
@@ -65,8 +66,9 @@ policy and restart pitfalls: [docs/architecture.md](docs/architecture.md).
 ├── dotctl/                    # Rust CLI (single static-musl binary)
 ├── docs/                      # install / architecture / dotctl + zh/ Chinese mirror
 ├── packages/                  # pacman / AUR / apt lists (CI-validated)
+├── system/                    # /etc templates (sudoers, udev, TLP) installed by install.sh
 ├── etc/                       # 1:1 mirror of $HOME (copied into place by install.sh)
 │   ├── .bashrc / .bash_profile / .gitconfig
-│   └── .config/               # hypr, waybar, rofi, swaync, fcitx5, foot, systemd/user, ...
+│   └── .config/               # hypr, waybar, rofi, swaync, fcitx5, foot, systemd/user, dotctl (weather), ...
 └── .github/workflows/         # shellcheck/JSON/install tests + dotctl CI/release
 ```

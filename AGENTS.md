@@ -34,7 +34,7 @@ binary `dotctl`. Human docs: `README.md` (English) and `docs/README-zh.md`
    media-key dedup) — expect sudo prompts. Useful flags: `--no-sudo` to skip
    system tweaks, `--no-<pkg>` to drop a package (companion packages drop
    together, e.g. `--no-tlp` also drops `tlp-pd`), `--no-cli` + `DOTCTL_BIN`
-   to reuse a local build.
+   to reuse a local build, `--no-sync` to skip the pinned user stack.
 4. Debian specifics: set `TLP_PD_ENABLE=1` in `/etc/tlp.conf` (tlp provides
    the `net.hadess.PowerProfiles` D-Bus interface the waybar module and
    `dotctl watch power` need); `fcitx5-gtk` is
@@ -53,13 +53,18 @@ binary `dotctl`. Human docs: `README.md` (English) and `docs/README-zh.md`
   modules); apply = re-run `install.sh`, reload with `Super + F5`.
 - Waybar: `etc/.config/waybar/config` (JSON, no extension) — apply with
   `dotctl reload waybar`. Swaync: `etc/.config/swaync/config.json`.
+- Weather location/label/timezone/TTL: `etc/.config/dotctl/weather.toml`
+  (deployed to `~/.config/dotctl/weather.toml`) — apply = re-run `install.sh`.
 - New session daemon: add a unit under `etc/.config/systemd/user/` bound to
   `hyprland-session.target` (`BindsTo=`/`PartOf=`; don't commit
   `*.wants/`), and add it to the `SERVICES` array in `install.sh` so it is
   enabled only when its binary is installed.
 - Packages: lists live in `packages/` (`arch-official`, `arch-aur`,
   `debian`, `debian-manual`); CI validates them against live databases.
-  User-space pins live in `packages/bundle.toml`, applied by `dotctl sync`.
+  User-space pins live in `packages/bundle.toml`, applied by `dotctl sync`
+  (including the zinit tag).
+- System tweaks (sudoers, backlight udev, TLP profile): `/etc` templates
+  live in `system/`; `install.sh --no-sudo` skips installing them.
 - Shell: `etc/.bashrc` and `etc/.zshrc`; zsh loads its whole plugin
   stack from GitHub via zinit (dotctl sync clones zinit), starship
   prompt; apply = re-run `install.sh`.

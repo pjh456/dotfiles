@@ -12,7 +12,8 @@
 
 热路径不再 fork 一堆进程：`status temp` 直接读 hwmon（约 0.5ms，旧的
 `sensors | awk` 约 20ms）；`status bt` 不再调用 `bluetoothctl`（服务停止时
-它可能卡几分钟）；mpv / power watcher 改成事件驱动而不是轮询。
+它可能卡几分钟）；mpv watcher 走 D-Bus 事件驱动，power watcher 每秒读三个
+sysfs 文件（只在 AC↔电池转换时动作）。
 
 ## 手动命令
 
@@ -74,7 +75,8 @@ API key。配置缺失或无效时天气显示「天气配置缺失或无效」�
 | `dotctl status bt`、`dotctl bt toggle` | Waybar 蓝牙模块（5 秒轮询 + 点击） |
 | `dotctl weather`、`dotctl weather --forecast` | Waybar 天气模块（30 分钟轮询）/ `Super + W` |
 | `dotctl osd volume up\|down\|mute`、`dotctl osd brightness up\|down` | Hyprland 多媒体键 |
-| `dotctl menu clipboard\|emoji\|power\|launcher` | `Super + V`、`Super + .`、`Super + L`、`Super + Space` |
+| `dotctl menu clipboard\|emoji\|power` | `Super + V`、`Super + .`、`Super + L` |
+| `dotctl rofi -show drun` | `Super + Space`、Waybar 左下角 Menu |
 | `dotctl watch mpv` | `mpv-profile-watch.service`（zbus PropertiesChanged） |
 | `dotctl watch power` | `power-profile.service`（1 秒 sysfs 轮询；只在 AC↔电池转换时动作） |
 | `dotctl guard` | `hyprland-guard.service`（日志镜像 + 卡死抓栈） |

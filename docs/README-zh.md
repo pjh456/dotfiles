@@ -19,7 +19,7 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 
 ## 架构
 
-所有守护进程通过 `systemd --user` 绑定到 `hyprland-session.target`：服务随会话启动，Hyprland 退出时自动清理。蓝牙按需启动以省电。完整拓扑、Wayland 原生策略和重启注意事项见 [zh/architecture.md](zh/architecture.md)。
+所有会话守护进程通过 `systemd --user` 绑定到 `hyprland-session.target`：服务随会话启动，Hyprland 退出时自动清理（`mpv-profile-watch` 只需要 D-Bus，挂在 `default.target`）。蓝牙按需启动以省电。完整拓扑、Wayland 原生策略和重启注意事项见 [zh/architecture.md](zh/architecture.md)。
 
 ## 快捷键
 
@@ -35,9 +35,9 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 | `Super + W`           | 天气弹窗（与点击左上角 Waybar 天气模块相同的 7 天预报） |
 | `Super + N`           | 切换通知中心（swaync）                         |
 | `Super + F5`          | 重载 Hyprland + 重启 Waybar                    |
-| `Ctrl + Alt + A`      | 区域截图（grim + slurp）                       |
+| `Ctrl + Alt + A`      | 区域截图（`hyprshot` 区域 + 冻结，复制到剪贴板） |
 | `Super + F`           | 全屏                                           |
-| Waybar 蓝牙图标        | 点击：启动 `bluetooth.service` + 打开适配器，然后打开 `blueman-manager`（已开则无动作） |
+| Waybar 蓝牙图标        | 点击：解除 rfkill、启动 `bluetooth.service` 并打开适配器，然后打开 `blueman-manager`（服务已在运行时只打开管理器） |
 | `Super + 1-5`         | 切换工作区                                     |
 | `Super + Shift + 1-5` | 移动窗口到工作区                               |
 | `Super + R`           | 缩放模式（方向键调整大小）                     |
@@ -59,8 +59,9 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 ├── dotctl/                    # Rust CLI（单个静态 musl 二进制）
 ├── docs/                      # install / architecture / dotctl + zh/ 中文镜像
 ├── packages/                  # pacman / AUR / apt 清单（CI 校验）
+├── system/                    # /etc 模板（sudoers、udev、TLP），由 install.sh 安装
 ├── etc/                       # $HOME 的 1:1 镜像（install.sh 拷贝就位）
 │   ├── .bashrc / .bash_profile / .gitconfig
-│   └── .config/               # hypr、waybar、rofi、swaync、fcitx5、foot、systemd/user 等
+│   └── .config/               # hypr、waybar、rofi、swaync、fcitx5、foot、systemd/user、dotctl（天气）等
 └── .github/workflows/         # shellcheck/JSON/安装测试 + dotctl CI/release
 ```
