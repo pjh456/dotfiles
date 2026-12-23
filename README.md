@@ -5,7 +5,10 @@ English | [中文文档](docs/README-zh.md)
 My personal Arch dotfiles: Hyprland setup with systemd user service
 management, plus shell and editor-adjacent configs.
 
-Interactive tutorial: <https://pjh456.github.io/dotfiles/> (source in `tutorial/`).
+Interactive tutorial: <https://pjh456.github.io/dotfiles/> — an in-browser 3D
+keyboard with a flat 2D view toggle and WebGL fallback, live keybind hints,
+shortcut cards, Waybar/SwayNC previews and simulated desktop effects. Local
+dev notes: [tutorial/README.md](tutorial/README.md).
 
 ![screenshot](docs/screenshot.png)
 

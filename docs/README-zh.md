@@ -4,7 +4,10 @@
 
 我的个人 Arch dotfiles：带 systemd 用户服务管理的 Hyprland 配置，外加 shell 及部分编辑器周边配置。
 
-交互式教程：<https://pjh456.github.io/dotfiles/>（源码在 `tutorial/`）。
+交互式教程：<https://pjh456.github.io/dotfiles/> —— 浏览器内的 3D 机械键盘，
+支持平面视图切换与 WebGL 不可用自动回退，以及快捷键呼吸提示、快捷键卡片、
+Waybar/SwayNC 预览与模拟桌面效果。本地开发说明见
+[tutorial/README.md](tutorial/README.md)。
 
 ![screenshot](screenshot.png)
 
