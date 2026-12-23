@@ -25,8 +25,14 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 - 调用 `dotctl sync`，按 `packages/bundle.toml` 安装固定的用户态包栈：
   GitHub release 装入 `~/.local/bin`，pip 包走 `--user`，zinit clone 到
   `~/.local/share/zinit/zinit.git`（缺 git 时退回 tarball；`--no-sync`
-  跳过这步）。`.zshrc` 通过它从 GitHub 加载整套 zsh 插件，不再依赖
-  发行版的 zsh 插件包；
+  跳过这步）。`.zshrc` 按顺序 source `~/.config/zsh/` 下的交互模块
+  （options、plugins、completion、keybindings、tools、aliases、tokens），
+  环境变量和 fzf 默认值放在 `~/.zshenv` 以覆盖所有 zsh 实例；zsh 插件
+  通过 zinit 从 GitHub 加载并固定到具体 tag 或 commit，不再依赖发行版
+  的 zsh 插件包（`zsh-defer` 把较慢的 fzf、zoxide、thefuck 初始化推迟到
+  首次提示符之后）；fast-syntax-highlighting 的 Catppuccin Mocha 覆盖层在
+  `~/.config/fsh/overlay.ini`，zsh-abbr 缩写从 `~/.config/zsh/abbreviations`
+  读取；
 - 启用主程序已安装的会话服务（`systemctl --user`）；
 - 写入按需蓝牙的 NOPASSWD sudoers 规则（`systemctl` start/stop 和
   `rfkill unblock`，模板 `system/bluetooth-ondemand.sudoers`），并记住
@@ -66,7 +72,7 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 脚本是幂等的——重复运行安全。
 
 首次运行前，确认以下 `pass` 条目已存在（`.bashrc`/`.zshrc` 在 shell 启动时读取）：
-`snyk/token`、`huggingface/token`。
+`snyk/token`、`huggingface/token`。zsh 配置在条目缺失时会静默跳过。
 
 ## Debian 说明
 
@@ -106,7 +112,7 @@ Debian 稳定版（trixie）的 main 里还没有 hyprland——请用 testing�
 变化过的重新拷贝。直接改 `$HOME` 里的文件不会进仓库，想保留的话先拷回
 `etc/` 再提交。
 
-首次运行 `install.sh` 后，`dotctl` 的子命令和选项在 bash 里即可 tab 补全
+首次运行 `install.sh` 后，`dotctl` 的子命令和选项在 bash 和 zsh 里即可 tab 补全
 （生成的脚本在 `~/.local/share/dotctl/`；其他 shell 运行 `dotctl completion <shell>`，
 按脚本头部说明安装）。
 

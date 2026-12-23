@@ -17,7 +17,7 @@ jobs:
         run: |
           shellcheck -S warning install.sh etc/.config/hypr/scripts/init.sh etc/.local/bin/o
           bash -n etc/.bashrc etc/.bash_profile
-          zsh -n etc/.zshrc
+          zsh -n etc/.zshrc etc/.zshenv etc/.config/zsh/*.zsh
 
   json:
     runs-on: ubuntu-latest

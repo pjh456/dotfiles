@@ -61,7 +61,7 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 ├── packages/                  # pacman / AUR / apt 清单（CI 校验）
 ├── system/                    # /etc 模板（sudoers、udev、TLP），由 install.sh 安装
 ├── etc/                       # $HOME 的 1:1 镜像（install.sh 拷贝就位）
-│   ├── .bashrc / .bash_profile / .gitconfig
-│   └── .config/               # hypr、waybar、rofi、swaync、fcitx5、foot、systemd/user、dotctl（天气）等
+│   ├── .bashrc / .bash_profile / .zshenv / .zshrc / .gitconfig
+│   └── .config/               # hypr、zsh（模块 + 缩写）、fsh、waybar、rofi、swaync、fcitx5、foot、systemd/user、dotctl（天气）等
 └── .github/workflows/         # shellcheck/JSON/安装测试 + dotctl CI/release
 ```

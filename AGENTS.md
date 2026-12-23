@@ -65,9 +65,14 @@ binary `dotctl`. Human docs: `README.md` (English) and `docs/README-zh.md`
   (including the zinit tag).
 - System tweaks (sudoers, backlight udev, TLP profile): `/etc` templates
   live in `system/`; `install.sh --no-sudo` skips installing them.
-- Shell: `etc/.bashrc` and `etc/.zshrc`; zsh loads its whole plugin
-  stack from GitHub via zinit (dotctl sync clones zinit), starship
-  prompt; apply = re-run `install.sh`.
+- Shell: `etc/.bashrc` and `etc/.zshrc` (plus `etc/.zshenv` for
+  environment variables); interactive zsh modules live in
+  `etc/.config/zsh/*.zsh`, zsh-abbr abbreviations in
+  `etc/.config/zsh/abbreviations`, and the fast-syntax-highlighting
+  overlay in `etc/.config/fsh/overlay.ini`. zsh loads its whole plugin stack
+  from GitHub via zinit (dotctl sync clones zinit), with plugin revisions
+  pinned via `zinit ice ver'...'`; starship prompt; apply = re-run
+  `install.sh`.
 - New GUI app: follow the Wayland-native policy (see
   `docs/architecture.md`) — `QT_QPA_PLATFORM`, `GDK_BACKEND=wayland`,
   `MOZ_ENABLE_WAYLAND=1`, `ELECTRON_OZONE_PLATFORM_HINT=auto`; XWayland only

@@ -68,7 +68,7 @@ policy and restart pitfalls: [docs/architecture.md](docs/architecture.md).
 ├── packages/                  # pacman / AUR / apt lists (CI-validated)
 ├── system/                    # /etc templates (sudoers, udev, TLP) installed by install.sh
 ├── etc/                       # 1:1 mirror of $HOME (copied into place by install.sh)
-│   ├── .bashrc / .bash_profile / .gitconfig
-│   └── .config/               # hypr, waybar, rofi, swaync, fcitx5, foot, systemd/user, dotctl (weather), ...
+│   ├── .bashrc / .bash_profile / .zshenv / .zshrc / .gitconfig
+│   └── .config/               # hypr, zsh (modules + abbreviations), fsh, waybar, rofi, swaync, fcitx5, foot, systemd/user, dotctl (weather), ...
 └── .github/workflows/         # shellcheck/JSON/install tests + dotctl CI/release
 ```

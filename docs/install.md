@@ -27,8 +27,16 @@ By default:
   `packages/bundle.toml`: GitHub releases into `~/.local/bin`, pip
   packages with `--user`, and zinit into `~/.local/share/zinit/zinit.git`
   (tarball fallback when git is missing; `--no-sync` skips this step);
-  `.zshrc` loads the whole zsh plugin stack from GitHub through zinit, so
-  no distro zsh-plugin packages are needed;
+  `.zshrc` sources the interactive modules under `~/.config/zsh/`
+  (options, plugins, completion, keybindings, tools, aliases, tokens),
+  while `~/.zshenv` carries environment variables and fzf defaults so every
+  zsh instance sees them; zsh plugins come from GitHub through zinit and
+  are pinned to fixed tags or commits, so no distro zsh-plugin packages are
+  needed (`zsh-defer` defers the slower fzf, zoxide and thefuck
+  initialisers until after the first prompt); the Catppuccin Mocha
+  fast-syntax-highlighting overlay lives in `~/.config/fsh/overlay.ini`,
+  and zsh-abbr abbreviations are read from
+  `~/.config/zsh/abbreviations`;
 - enables the session services whose binaries are installed (`systemctl --user`);
 - writes the NOPASSWD sudoers rule for on-demand bluetooth (`systemctl`
   start/stop plus `rfkill unblock`) and remembers it, so re-runs don't ask
@@ -73,7 +81,8 @@ Companion packages are excluded together: `--no-tlp` also excludes
 The script is idempotent — re-running it is safe.
 
 Before the first run, make sure these `pass` entries exist (`.bashrc`/`.zshrc`
-read them at shell startup): `snyk/token`, `huggingface/token`.
+read them at shell startup): `snyk/token`, `huggingface/token`. Missing
+entries are skipped silently by the zsh config.
 
 ## Debian notes
 
@@ -114,8 +123,8 @@ up-to-date files are left alone, changed ones are re-copied. Edits made
 directly in `$HOME` do not reach the repo; copy them back into `etc/`
 before committing if you want to keep them.
 
-`dotctl` subcommands and options complete in bash after the first run
-(the generated script lives in `~/.local/share/dotctl/`; for other shells
+`dotctl` subcommands and options complete in bash and zsh after the first run
+(the generated scripts live in `~/.local/share/dotctl/`; for other shells
 run `dotctl completion <shell>` and follow its header).
 
 ### Package pins
