@@ -117,19 +117,20 @@ fn sync_release(
         .with_context(|| format!("rename {} -> {}", staged.display(), target.display()))?;
     println!("installed {} {}", release.bin, release.version);
     if fresh && release.bin == "tealdeer" {
-        setup_tealdeer(&target);
+        update_tealdeer_cache(&target);
     }
     Ok(())
 }
 
-/// tealdeer needs a one-time page cache (`tealdeer setup`, downloads from
-/// the network); a failure here is only a warning — the cache can be filled
-/// later by running the same command.
-fn setup_tealdeer(target: &Path) {
-    match Command::new(target).arg("setup").status() {
-        Ok(status) if status.success() => println!("tealdeer setup complete"),
-        Ok(status) => eprintln!("warning: tealdeer setup exited with {status}; run it later"),
-        Err(err) => eprintln!("warning: cannot run tealdeer setup: {err}"),
+/// tealdeer needs a page cache (`tealdeer --update`, downloads from the
+/// network); a failure here is only a warning — the cache can be filled
+/// later by running the same command. tealdeer 1.9 has no `setup`
+/// subcommand: a bare `tealdeer setup` is parsed as a page name.
+fn update_tealdeer_cache(target: &Path) {
+    match Command::new(target).arg("--update").status() {
+        Ok(status) if status.success() => println!("tealdeer cache updated"),
+        Ok(status) => eprintln!("warning: tealdeer --update exited with {status}; run it later"),
+        Err(err) => eprintln!("warning: cannot run tealdeer --update: {err}"),
     }
 }
 

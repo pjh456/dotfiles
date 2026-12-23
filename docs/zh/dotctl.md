@@ -49,7 +49,7 @@ zinit 固定在 `~/.local/share/zinit/zinit.git`。`--dry-run` 只打印计划�
 
 PEP 668 externally-managed 系统（Debian 等）上，pip 会自动带
 `--break-system-packages` 重试一次。新装的 tealdeer（`tldr`）会自动跑一次
-`tealdeer setup`，失败仅警告。发行版清单里也有的同名工具（`starship`、
+`tealdeer --update`，失败仅警告。发行版清单里也有的同名工具（`starship`、
 `fzf`、`zoxide`、`thefuck`）保留已装的发行版包作回退——`PATH` 上
 `~/.local/bin` 在前，固定版本优先。
 

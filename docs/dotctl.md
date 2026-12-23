@@ -55,7 +55,7 @@ versions. To upgrade a pin, change its `version` and re-run `dotctl sync`
 
 pip pins are retried once with `--break-system-packages` on PEP 668
 externally-managed systems (Debian and friends). A freshly installed
-tealdeer (`tldr`) runs `tealdeer setup` once; a failure there only warns.
+tealdeer (`tldr`) runs `tealdeer --update` once; a failure there only warns.
 Where a distro list also carries a bundled tool (`starship`, `fzf`,
 `zoxide`, `thefuck`), the distro package stays installed as a fallback —
 `~/.local/bin` precedes it on `PATH`, so the pinned version wins.
