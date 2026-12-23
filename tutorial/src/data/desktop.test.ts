@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { bundle } from "./bundle";
 import { hyprColorToCss } from "./colors";
-import { summarizeDesktop } from "./facts";
 import { validateDesktopBundle } from "./validate";
 
 const rootFile = (path: string) =>
@@ -51,32 +50,6 @@ describe("generated desktop bundle", () => {
     expect(bundle.swaync.styleCss.trim().length).toBeGreaterThan(0);
     expect(bundle.swaync.styleCss).toBe(
       rootFile("etc/.config/swaync/style.css"),
-    );
-  });
-
-  test("summarizes binding, bar and appearance facts", () => {
-    const facts = summarizeDesktop(bundle);
-    expect(facts.bindingCount).toBe(33);
-    expect(facts.submaps).toEqual([
-      {
-        id: "resize",
-        title: bundle.bindings.submaps.resize!.title,
-        bindingCount: 6,
-      },
-    ]);
-    expect(facts.layout).toBe("dwindle");
-    expect(facts.gapsIn).toBe(6);
-    expect(facts.gapsOut).toBe(12);
-    expect(facts.rounding).toBe(12);
-    expect(facts.bars).toHaveLength(2);
-    const bottom = facts.bars[1]!;
-    expect(bottom.position).toBe("bottom");
-    expect(bottom.height).toBe(32);
-    expect(bottom.modulesLeft[0]).toBe("custom/launcher");
-    expect(bottom.moduleCount).toBe(
-      bottom.modulesLeft.length +
-        bottom.modulesCenter.length +
-        bottom.modulesRight.length,
     );
   });
 });

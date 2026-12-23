@@ -49,7 +49,6 @@ export interface KeyDef {
   label: string;
 }
 
-export const KEY_UNIT = 1;
 export const KEY_GAP = 0.07;
 export const BOARD_COLUMNS = 16;
 export const BOARD_ROWS = 6;
