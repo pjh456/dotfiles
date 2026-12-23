@@ -46,3 +46,49 @@ export const KEYBOARD_PALETTE = {
 } as const;
 
 export type KeyboardPalette = typeof KEYBOARD_PALETTE;
+
+/**
+ * Flat SVG view colors derived from the same reference photo. Skirts,
+ * gradients, strokes and gloss overlays that only exist in the 2D drawing
+ * live here instead of inside the component so both keyboard views draw from
+ * one palette module.
+ */
+export const FLAT_KEYBOARD_PALETTE = {
+  roles: {
+    alpha: {
+      cap: KEYBOARD_PALETTE.alpha,
+      skirt: "#d7cebd",
+      legend: KEYBOARD_PALETTE.legendDark,
+    },
+    mod: {
+      cap: KEYBOARD_PALETTE.mod,
+      skirt: "#94a3b3",
+      legend: KEYBOARD_PALETTE.legendDark,
+    },
+    accent: {
+      cap: KEYBOARD_PALETTE.accent,
+      skirt: "#141519",
+      legend: KEYBOARD_PALETTE.legendLight,
+    },
+  },
+  caseEdge: {
+    light: "#f3ecdf",
+    mid: KEYBOARD_PALETTE.case,
+    dark: "#ddd4c3",
+  },
+  caseInsetStroke: "rgba(255, 252, 244, 0.55)",
+  keyFieldStroke: "rgba(146, 132, 111, 0.35)",
+  caseShadow: { color: "#0b0907", opacity: 0.42 },
+  knob: {
+    highlight: "#f2f0eb",
+    mid: KEYBOARD_PALETTE.knob,
+    shadow: "#a9a7a1",
+    ring: "#b1a999",
+  },
+  badge: {
+    highlight: "#2a2d33",
+    mid: KEYBOARD_PALETTE.badgeGlass,
+    shadow: "#07080a",
+    gloss: "rgba(255, 255, 255, 0.16)",
+  },
+} as const;
