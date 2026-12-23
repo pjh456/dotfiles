@@ -128,6 +128,23 @@ Where a distro list also carries a bundled tool (`starship`, `fzf`,
 `zoxide`, `thefuck`), the distro package stays installed as a fallback;
 `~/.local/bin` precedes it on `PATH`, so the pinned version wins.
 
+### Weather location
+
+The Waybar weather module and `Super + W` forecast read
+`~/.config/dotctl/weather.toml`; the repo copy is
+[`etc/.config/dotctl/weather.toml`](../etc/.config/dotctl/weather.toml).
+Edit the repo file and re-run `install.sh` (or edit the deployed file and
+copy it back) to change:
+
+- `latitude`, `longitude` — decimal degrees (Open-Meteo needs no API key);
+- `place` — label shown in the Waybar tooltip and forecast header;
+- `timezone` — IANA timezone name, e.g. `Asia/Shanghai`;
+- `ttl_seconds` — how long a fetched forecast stays fresh (default `1500`).
+
+The cache (`${XDG_CACHE_HOME:-$HOME/.cache}/waybar-weather.json`) records
+its location/timezone; changing the config invalidates it on the next
+poll. `dotctl doctor` prints the config path and whether it is present.
+
 ## Rollback
 
 ```bash

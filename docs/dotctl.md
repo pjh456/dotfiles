@@ -60,6 +60,19 @@ Where a distro list also carries a bundled tool (`starship`, `fzf`,
 `zoxide`, `thefuck`), the distro package stays installed as a fallback —
 `~/.local/bin` precedes it on `PATH`, so the pinned version wins.
 
+## Weather config
+
+`dotctl weather` and `dotctl weather --forecast` read
+`${XDG_CONFIG_HOME:-$HOME/.config}/dotctl/weather.toml` (repo template:
+`etc/.config/dotctl/weather.toml`). Required fields are `latitude` and
+`longitude` (decimal degrees), `place` (display label), and `timezone`
+(IANA name, e.g. `Asia/Shanghai`); `ttl_seconds` is optional and defaults
+to `1500`. Open-Meteo needs no API key. Invalid or missing config makes
+weather report `天气配置缺失或无效` instead of falling back to a hardcoded
+location; `dotctl doctor` shows the config path. The forecast cache at
+`${XDG_CACHE_HOME:-$HOME/.cache}/waybar-weather.json` stores the location
+and timezone and is refreshed after a config change.
+
 ## Invoked by the configs
 
 | Command | Invoked by |

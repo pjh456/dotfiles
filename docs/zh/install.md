@@ -118,6 +118,21 @@ Debian 稳定版（trixie）的 main 里还没有 hyprland——请用 testing�
 发行版清单里也有的同名工具（`starship`、`fzf`、`zoxide`、`thefuck`）保留
 已装的发行版包作回退；`PATH` 上 `~/.local/bin` 在前，固定版本优先。
 
+### 天气位置
+
+Waybar 天气模块和 `Super + W` 预报读取 `~/.config/dotctl/weather.toml`，
+仓库里的副本是 [`etc/.config/dotctl/weather.toml`](../../etc/.config/dotctl/weather.toml)。
+修改仓库文件后重跑 `install.sh`（或直接改已部署文件再拷回 `etc/`）即可调整：
+
+- `latitude`、`longitude` — 十进制度数（Open-Meteo 不需要 API key）；
+- `place` — Waybar tooltip 和预报标题显示的地名；
+- `timezone` — IANA 时区名，例如 `Asia/Shanghai`；
+- `ttl_seconds` — 抓取后的预报保持新鲜的时间（默认 `1500`）。
+
+缓存（`${XDG_CACHE_HOME:-$HOME/.cache}/waybar-weather.json`）会记录所在地点
+和时区；配置改动后下一次轮询会自动失效重抓。`dotctl doctor` 会打印配置
+路径以及文件是否存在。
+
 ## 回滚
 
 ```bash

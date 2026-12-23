@@ -11,11 +11,10 @@ use serde_json::{Value, json};
 
 use crate::{rofi, waybar::WaybarOutput};
 
-const LAT: &str = "35.775";
-const LON: &str = "120.030";
-const PLACE: &str = "中国海洋大学西海岸校区";
-const TTL: u64 = 1500;
+const DEFAULT_TTL: u64 = 1500;
 const TIMEOUT: &str = "6";
+const CONFIG_REL: &str = "dotctl/weather.toml";
+const CACHE_REL: &str = "waybar-weather.json";
 
 const I_SUN: &str = "\u{f185}";
 const I_PART: &str = "\u{eef0}";
@@ -37,6 +36,92 @@ const FORECAST_THEME: &str = r#"
     element selected.normal { background-color: #313244cc; text-color: #cdd6f4; border: 1px; border-color: #89b4fa66; }
     element-text { font: "JetBrainsMono Nerd Font 12"; }
 "#;
+
+#[derive(Debug, Clone, Deserialize)]
+struct WeatherConfig {
+    latitude: f64,
+    longitude: f64,
+    place: String,
+    timezone: String,
+    #[serde(default = "default_ttl")]
+    ttl_seconds: u64,
+}
+
+fn default_ttl() -> u64 {
+    DEFAULT_TTL
+}
+
+impl WeatherConfig {
+    fn parse(text: &str) -> Result<Self> {
+        let config: Self = toml::from_str(text).context("parse weather config")?;
+        config.validate()?;
+        Ok(config)
+    }
+
+    fn load() -> Result<Self> {
+        let path = config_path()?;
+        let text = fs::read_to_string(&path).with_context(|| {
+            format!(
+                "read {} (copy etc/.config/dotctl/weather.toml or edit the deployed file)",
+                path.display()
+            )
+        })?;
+        Self::parse(&text).with_context(|| format!("invalid {}", path.display()))
+    }
+
+    fn validate(&self) -> Result<()> {
+        if !self.latitude.is_finite() || !(-90.0..=90.0).contains(&self.latitude) {
+            bail!("latitude must be between -90 and 90");
+        }
+        if !self.longitude.is_finite() || !(-180.0..=180.0).contains(&self.longitude) {
+            bail!("longitude must be between -180 and 180");
+        }
+        if self.place.trim().is_empty() {
+            bail!("place must not be empty");
+        }
+        if self.timezone.trim().is_empty() {
+            bail!("timezone must not be empty");
+        }
+        if self.ttl_seconds == 0 {
+            bail!("ttl_seconds must be at least 1");
+        }
+        Ok(())
+    }
+
+    fn url(&self) -> String {
+        format!(
+            "https://api.open-meteo.com/v1/forecast?latitude={}&longitude={}&timezone={}&forecast_days=7&current=temperature_2m,weather_code,apparent_temperature,relative_humidity_2m,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,wind_speed_10m_max",
+            self.latitude,
+            self.longitude,
+            percent_encode(&self.timezone),
+        )
+    }
+
+    fn cache_location(&self) -> Value {
+        json!({
+            "latitude": self.latitude,
+            "longitude": self.longitude,
+            "timezone": self.timezone,
+        })
+    }
+}
+
+fn percent_encode(value: &str) -> String {
+    use std::fmt::Write;
+
+    let mut out = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(char::from(byte));
+            }
+            _ => {
+                let _ = write!(out, "%{byte:02X}");
+            }
+        }
+    }
+    out
+}
 
 #[derive(Debug, Deserialize)]
 struct Weather {
@@ -75,49 +160,55 @@ struct Daily {
 }
 
 pub fn status() -> Result<()> {
+    let config = match WeatherConfig::load() {
+        Ok(config) => config,
+        Err(err) => {
+            eprintln!("dotctl: weather config: {err:#}");
+            print_unavailable("天气配置缺失或无效")?;
+            return Ok(());
+        }
+    };
     let cache = cache_path()?;
 
-    if let Some(value) = read_cache(&cache) {
-        if cache_fresh(&value) {
-            if emit_current(&value)? {
+    if let Some(value) = read_cache(&cache)
+        && cache_location_matches(&value, &config)
+    {
+        if cache_fresh(&value, &config) {
+            if emit_current(&value, &config)? {
                 return Ok(());
             }
         } else {
             spawn_refresh();
-            if emit_current(&value)? {
+            if emit_current(&value, &config)? {
                 return Ok(());
             }
         }
     }
 
-    if let Err(err) = refresh() {
+    if let Err(err) = refresh_once(&config) {
         eprintln!("dotctl: weather refresh failed: {err:#}");
     }
 
     if let Some(value) = read_cache(&cache)
-        && emit_current(&value)?
+        && cache_location_matches(&value, &config)
+        && emit_current(&value, &config)?
     {
         return Ok(());
     }
 
-    println!(
-        "{}",
-        serde_json::to_string(&json!({
-            "text": "",
-            "tooltip": format!("{PLACE}: 无法获取数据"),
-        }))?
-    );
-    Ok(())
+    print_unavailable(&format!("{}: 无法获取数据", config.place))
 }
 
 pub fn refresh() -> Result<()> {
-    refresh_once()
+    let config = WeatherConfig::load()?;
+    refresh_once(&config)
 }
 
 pub fn refresh_with_retries() -> Result<()> {
+    let config = WeatherConfig::load()?;
     let mut last = None;
     for attempt in 0..3 {
-        match refresh_once() {
+        match refresh_once(&config) {
             Ok(()) => return Ok(()),
             Err(err) => {
                 if attempt < 2 {
@@ -134,10 +225,8 @@ pub fn refresh_with_retries() -> Result<()> {
     Err(last.expect("at least one refresh attempt"))
 }
 
-fn refresh_once() -> Result<()> {
-    let url = format!(
-        "https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}&timezone=Asia%2FShanghai&forecast_days=7&current=temperature_2m,weather_code,apparent_temperature,relative_humidity_2m,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,wind_speed_10m_max"
-    );
+fn refresh_once(config: &WeatherConfig) -> Result<()> {
+    let url = config.url();
     let output = Command::new("curl")
         .args(["-sf", "--max-time", TIMEOUT, &url])
         .output()
@@ -152,6 +241,7 @@ fn refresh_once() -> Result<()> {
     let mut value: Value =
         serde_json::from_slice(&output.stdout).context("parse weather API response")?;
     value["ts"] = json!(now());
+    value["_dotctl"] = config.cache_location();
 
     let cache = cache_path()?;
     if let Some(parent) = cache.parent() {
@@ -169,33 +259,40 @@ pub fn forecast() -> Result<()> {
         return Ok(());
     }
 
+    let config = match WeatherConfig::load() {
+        Ok(config) => config,
+        Err(err) => {
+            eprintln!("dotctl: weather config: {err:#}");
+            return no_data("天气配置缺失或无效");
+        }
+    };
     let cache = cache_path()?;
     let mut value = read_cache(&cache);
 
-    if value
+    let needs_refresh = value
         .as_ref()
-        .and_then(|value| value.pointer("/daily/time"))
-        .is_none()
-    {
-        let _ = refresh();
-        value = read_cache(&cache);
+        .map(|value| !cache_fresh(value, &config) || value.pointer("/daily/time").is_none())
+        .unwrap_or(true);
+    if needs_refresh {
+        let _ = refresh_once(&config);
+        value = read_cache(&cache).filter(|value| cache_location_matches(value, &config));
     }
 
     let Some(value) = value else {
-        return no_data();
+        return no_data(&format!("{}: 无法获取数据", config.place));
     };
     let weather: Weather = match serde_json::from_value(value) {
         Ok(weather) => weather,
-        Err(_) => return no_data(),
+        Err(_) => return no_data(&format!("{}: 无法获取数据", config.place)),
     };
     let Some(daily) = weather.daily else {
-        return no_data();
+        return no_data(&format!("{}: 无法获取数据", config.place));
     };
     if daily.time.is_empty() {
-        return no_data();
+        return no_data(&format!("{}: 无法获取数据", config.place));
     }
 
-    let rows = render_rows(&weather.current, &daily);
+    let rows = render_rows(&weather.current, &daily, &config.place);
     let args = vec![
         "-dmenu".to_owned(),
         "-markup-rows".to_owned(),
@@ -208,19 +305,30 @@ pub fn forecast() -> Result<()> {
     Ok(())
 }
 
-fn no_data() -> Result<()> {
+fn print_unavailable(message: &str) -> Result<()> {
+    println!(
+        "{}",
+        serde_json::to_string(&json!({
+            "text": "",
+            "tooltip": message,
+        }))?
+    );
+    Ok(())
+}
+
+fn no_data(message: &str) -> Result<()> {
     let args = vec![
         "-dmenu".to_owned(),
         "-p".to_owned(),
         " 天气".to_owned(),
         "-mesg".to_owned(),
-        format!("{PLACE}: 无法获取数据"),
+        message.to_owned(),
     ];
     rofi::run_with_input(&args, b"")?;
     Ok(())
 }
 
-fn emit_current(value: &Value) -> Result<bool> {
+fn emit_current(value: &Value, config: &WeatherConfig) -> Result<bool> {
     let weather: Weather = match serde_json::from_value(value.clone()) {
         Ok(weather) => weather,
         Err(_) => return Ok(false),
@@ -234,7 +342,8 @@ fn emit_current(value: &Value) -> Result<bool> {
         format!("wmo{}", current.weather_code),
     )
     .with_tooltip(format!(
-        "{PLACE}\n{desc}  {temp}°C (体感 {}°C)\n湿度 {}%",
+        "{}\n{desc}  {temp}°C (体感 {}°C)\n湿度 {}%",
+        config.place,
         fmt_num(current.apparent_temperature),
         fmt_num(current.relative_humidity_2m)
     ));
@@ -242,13 +351,14 @@ fn emit_current(value: &Value) -> Result<bool> {
     Ok(true)
 }
 
-fn render_rows(current: &Current, daily: &Daily) -> String {
+fn render_rows(current: &Current, daily: &Daily, place: &str) -> String {
     let (cur_icon, cur_desc) = wmo(current.weather_code);
     let today = local_today();
+    let place = escape_markup(place);
     let mut lines = Vec::with_capacity(daily.time.len() + 1);
 
     lines.push(format!(
-        "<span foreground=\"#cba6f7\" weight=\"bold\">{PLACE}</span>  {cur_icon} {cur_desc} <span foreground=\"#f9e2af\">{}°C</span>  <span foreground=\"#9399b2\">体感 {}° 湿度 {}% 风 {}km/h</span>",
+        "<span foreground=\"#cba6f7\" weight=\"bold\">{place}</span>  {cur_icon} {cur_desc} <span foreground=\"#f9e2af\">{}°C</span>  <span foreground=\"#9399b2\">体感 {}° 湿度 {}% 风 {}km/h</span>",
         fmt_num(current.temperature_2m),
         fmt_num(current.apparent_temperature),
         fmt_num(current.relative_humidity_2m),
@@ -305,6 +415,12 @@ fn render_rows(current: &Current, daily: &Daily) -> String {
     lines.join("\n")
 }
 
+fn escape_markup(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
 fn width_round(value: f64) -> String {
     format!("{:>3}", value.round() as i64)
 }
@@ -339,14 +455,20 @@ fn wmo_forecast(code: u16) -> (&'static str, &'static str) {
     }
 }
 
-fn cache_path() -> Result<PathBuf> {
-    if let Some(dir) = env::var_os("XDG_CACHE_HOME") {
-        return Ok(PathBuf::from(dir).join("waybar-weather.json"));
+pub fn config_path() -> Result<PathBuf> {
+    if let Some(dir) = env::var_os("XDG_CONFIG_HOME").filter(|dir| !dir.is_empty()) {
+        return Ok(PathBuf::from(dir).join(CONFIG_REL));
     }
     let home = env::var_os("HOME").context("HOME is not set")?;
-    Ok(PathBuf::from(home)
-        .join(".cache")
-        .join("waybar-weather.json"))
+    Ok(PathBuf::from(home).join(".config").join(CONFIG_REL))
+}
+
+fn cache_path() -> Result<PathBuf> {
+    if let Some(dir) = env::var_os("XDG_CACHE_HOME").filter(|dir| !dir.is_empty()) {
+        return Ok(PathBuf::from(dir).join(CACHE_REL));
+    }
+    let home = env::var_os("HOME").context("HOME is not set")?;
+    Ok(PathBuf::from(home).join(".cache").join(CACHE_REL))
 }
 
 fn read_cache(path: &std::path::Path) -> Option<Value> {
@@ -354,11 +476,20 @@ fn read_cache(path: &std::path::Path) -> Option<Value> {
     serde_json::from_slice(&data).ok()
 }
 
-fn cache_fresh(value: &Value) -> bool {
+fn cache_fresh(value: &Value, config: &WeatherConfig) -> bool {
     let Some(ts) = value.get("ts").and_then(Value::as_u64) else {
         return false;
     };
-    now().saturating_sub(ts) < TTL
+    now().saturating_sub(ts) < config.ttl_seconds && cache_location_matches(value, config)
+}
+
+fn cache_location_matches(value: &Value, config: &WeatherConfig) -> bool {
+    let Some(meta) = value.get("_dotctl") else {
+        return false;
+    };
+    meta.get("latitude").and_then(Value::as_f64) == Some(config.latitude)
+        && meta.get("longitude").and_then(Value::as_f64) == Some(config.longitude)
+        && meta.get("timezone").and_then(Value::as_str) == Some(config.timezone.as_str())
 }
 
 fn now() -> u64 {
@@ -452,6 +583,87 @@ fn time_part(value: Option<&str>) -> String {
 mod tests {
     use super::*;
 
+    fn config() -> WeatherConfig {
+        WeatherConfig::parse(
+            r#"
+latitude = 35.775
+longitude = 120.030
+place = "中国海洋大学西海岸校区"
+timezone = "Asia/Shanghai"
+"#,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn config_parses_defaults_and_builds_encoded_url() {
+        let config = config();
+        assert_eq!(config.ttl_seconds, DEFAULT_TTL);
+        let url = config.url();
+        assert!(url.contains("latitude=35.775"));
+        assert!(url.contains("longitude=120.03"));
+        assert!(url.contains("timezone=Asia%2FShanghai"));
+    }
+
+    #[test]
+    fn config_encodes_other_timezones_and_rejects_invalid_values() {
+        let mut config = config();
+        config.timezone = "America/Argentina/Buenos_Aires".to_owned();
+        assert!(
+            config
+                .url()
+                .contains("timezone=America%2FArgentina%2FBuenos_Aires")
+        );
+
+        let mut bad = config.clone();
+        bad.latitude = 91.0;
+        assert!(bad.validate().is_err());
+        bad = config.clone();
+        bad.longitude = -181.0;
+        assert!(bad.validate().is_err());
+        bad = config.clone();
+        bad.place = "  ".to_owned();
+        assert!(bad.validate().is_err());
+        bad = config.clone();
+        bad.ttl_seconds = 0;
+        assert!(bad.validate().is_err());
+        assert!(WeatherConfig::parse("latitude = 1\n").is_err());
+    }
+
+    #[test]
+    fn cache_fresh_requires_matching_location() {
+        let config = config();
+        let value = json!({"ts": now(), "_dotctl": config.cache_location()});
+        assert!(cache_fresh(&value, &config));
+
+        let mut other = config.clone();
+        other.longitude = 120.0;
+        assert!(!cache_fresh(&value, &other));
+
+        let legacy = json!({"ts": now()});
+        assert!(!cache_fresh(&legacy, &config));
+    }
+
+    #[test]
+    fn place_is_escaped_for_rofi_markup() {
+        assert_eq!(escape_markup("A&B <C>"), "A&amp;B &lt;C&gt;");
+    }
+
+    #[test]
+    fn repo_weather_template_is_valid() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../etc/.config/dotctl/weather.toml");
+        let text = fs::read_to_string(&path)
+            .unwrap_or_else(|err| panic!("read {}: {err}", path.display()));
+        let config = WeatherConfig::parse(&text)
+            .unwrap_or_else(|err| panic!("parse {}: {err:#}", path.display()));
+        assert_eq!(config.ttl_seconds, 1500);
+        assert!(config.latitude >= -90.0 && config.latitude <= 90.0);
+        assert!(config.longitude >= -180.0 && config.longitude <= 180.0);
+        assert!(!config.place.is_empty());
+        assert!(!config.timezone.is_empty());
+    }
+
     #[test]
     fn weekday_matches_iso() {
         assert_eq!(weekday_label("2026-11-28"), "六　");
@@ -508,7 +720,7 @@ mod tests {
             sunset: vec!["2026-11-28T16:45".to_owned(); 7],
         };
 
-        let rows = render_rows(&current, &daily);
+        let rows = render_rows(&current, &daily, "中国海洋大学西海岸校区");
         assert_eq!(rows.lines().count(), 8);
         assert!(rows.contains("中国海洋大学西海岸校区"));
         assert!(rows.contains(&format!("今天 {}", month_day(&local_today()))));

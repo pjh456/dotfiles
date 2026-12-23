@@ -1,0 +1,11 @@
+# Location for the Waybar weather module and `dotctl weather --forecast`.
+# Deployed to ~/.config/dotctl/weather.toml; edit the repo copy (or the
+# deployed copy, then copy it back) and re-run install.sh to change it.
+# Open-Meteo needs no API key.
+latitude = 35.775
+longitude = 120.030
+place = "中国海洋大学西海岸校区"
+timezone = "Asia/Shanghai"
+
+# Seconds a fetched forecast stays fresh; Waybar polls every 30 minutes.
+ttl_seconds = 1500

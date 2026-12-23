@@ -53,6 +53,18 @@ PEP 668 externally-managed 系统（Debian 等）上，pip 会自动带
 `fzf`、`zoxide`、`thefuck`）保留已装的发行版包作回退——`PATH` 上
 `~/.local/bin` 在前，固定版本优先。
 
+## 天气配置
+
+`dotctl weather` 和 `dotctl weather --forecast` 读取
+`${XDG_CONFIG_HOME:-$HOME/.config}/dotctl/weather.toml`（仓库模板：
+`etc/.config/dotctl/weather.toml`）。必填字段为 `latitude`、`longitude`
+（十进制度）、`place`（显示地名）和 `timezone`（IANA 名称，如
+`Asia/Shanghai`）；`ttl_seconds` 可选，默认 `1500`。Open-Meteo 不需要
+API key。配置缺失或无效时天气显示「天气配置缺失或无效」，不会回落到
+硬编码地点；`dotctl doctor` 会显示配置路径。缓存在
+`${XDG_CACHE_HOME:-$HOME/.cache}/waybar-weather.json`，其中保存了地点和
+时区，配置改动后会自动刷新。
+
 ## 配置自动调用
 
 | 命令 | 调用方 |

@@ -43,6 +43,19 @@ pub fn run() -> Result<()> {
     );
 
     println!();
+    let weather_config = crate::weather::config_path()
+        .ok()
+        .map(|path| {
+            if path.is_file() {
+                format!("ok ({})", path.display())
+            } else {
+                format!("missing ({})", path.display())
+            }
+        })
+        .unwrap_or_else(|| "missing (HOME is not set)".to_owned());
+    println!("weather   {weather_config}");
+
+    println!();
     println!("commands:");
     for cmd in [
         "rofi",
