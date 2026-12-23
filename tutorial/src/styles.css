@@ -36,8 +36,8 @@ body,
 }
 
 body {
-  background: var(--desktop-base, #181825);
-  color: var(--desktop-text, #cdd6f4);
+  background: var(--desktop-base, Canvas);
+  color: var(--desktop-text, CanvasText);
   font-family: "JetBrainsMono Nerd Font", monospace;
   -webkit-font-smoothing: antialiased;
 }

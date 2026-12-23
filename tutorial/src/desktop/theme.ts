@@ -8,10 +8,6 @@ export interface CssColor {
   a: number;
 }
 
-const FALLBACK_BASE: CssColor = { r: 24, g: 24, b: 37, a: 1 };
-const FALLBACK_MODULE: CssColor = { r: 49, g: 50, b: 68, a: 0.65 };
-const FALLBACK_TEXT: CssColor = { r: 205, g: 214, b: 244, a: 1 };
-
 function clampChannel(value: number): number {
   return Math.max(0, Math.min(255, Math.round(value)));
 }
@@ -118,6 +114,21 @@ function cssColor(body: string | null, property: string): CssColor | null {
   return declared ? parseCssColor(declared) : null;
 }
 
+function requiredCssColor(
+  css: string,
+  selector: string,
+  property: string,
+): CssColor {
+  const color = cssColor(ruleBody(css, selector), property);
+  if (!color) {
+    throw new Error(
+      `cannot derive desktop theme: missing ${property} in ` +
+        `"${selector}" rule of the Waybar stylesheet`,
+    );
+  }
+  return color;
+}
+
 export interface DesktopTheme {
   desktopBase: string;
   windowSurface: string;
@@ -142,13 +153,17 @@ export interface DesktopTheme {
  */
 export function deriveDesktopTheme(bundle: DesktopBundle): DesktopTheme {
   const css = bundle.waybar.styleCss;
-  const barBackground =
-    cssColor(ruleBody(css, "#waybar.top-bar"), "background-color") ??
-    FALLBACK_BASE;
-  const moduleBackground =
-    cssColor(ruleBody(css, "#custom-weather,"), "background-color") ??
-    FALLBACK_MODULE;
-  const text = cssColor(ruleBody(css, "window#waybar"), "color") ?? FALLBACK_TEXT;
+  const barBackground = requiredCssColor(
+    css,
+    "#waybar.top-bar",
+    "background-color",
+  );
+  const moduleBackground = requiredCssColor(
+    css,
+    "#custom-weather,",
+    "background-color",
+  );
+  const text = requiredCssColor(css, "window#waybar", "color");
 
   const base: CssColor = { r: barBackground.r, g: barBackground.g, b: barBackground.b, a: 1 };
   const surface = blendColors(

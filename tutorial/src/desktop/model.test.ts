@@ -205,4 +205,14 @@ describe("theme derived from the bundle", () => {
     );
     expect(vars["--desktop-accent"]).toBe(theme.accent);
   });
+
+  test("fails loudly when the Waybar stylesheet lacks theme colors", () => {
+    const withoutColors = {
+      ...bundle,
+      waybar: { ...bundle.waybar, styleCss: "" },
+    };
+    expect(() => deriveDesktopTheme(withoutColors)).toThrow(
+      /missing background-color in "#waybar\.top-bar"/,
+    );
+  });
 });
