@@ -1,0 +1,41 @@
+# dotfiles 包栈清单 —— 单一事实源，供未来的 `dotctl sync` 消费。
+#
+# 约定：
+# - [release.<名字>]：pin 一个 GitHub release。version 是上游 release tag 去掉
+#   前导 "v"（下列仓库的 tag 均带 v 前缀）；asset 是资产名模板，{version} 替换为
+#   所 pin 的版本，{arch} 取各条资产实际使用的架构串（见各条注释）；bin 是下载后
+#   装入 ~/.local/bin 的文件名。
+# - [pip]：`pip install --user` 的 pin 版本。
+# - tldr：本机 `pacman -Qi tldr` 解析到 tealdeer（Provides: tldr）；Arch 官方
+#   extra 的 tldr 包是 Python 客户端（tldr-pages/tldr-python-client）。因
+#   tealdeer-rs/tealdeer 的 GitHub release 是命名规整的 musl 静态裸二进制，
+#   可模板化，故 [release.tldr] 采用 tealdeer。
+
+[release.starship]
+repo = "starship/starship"
+version = "1.28.1"                            # tag v1.28.1
+asset = "starship-{arch}-unknown-linux-musl.tar.gz"  # {arch} = x86_64 / aarch64
+bin = "starship"
+
+[release.zoxide]
+repo = "ajeetdsouza/zoxide"
+version = "0.11.0"                           # tag v0.11.0，资产名内含版本号
+asset = "zoxide-{version}-{arch}-unknown-linux-musl.tar.gz"  # {arch} = x86_64 / aarch64
+bin = "zoxide"
+
+[release.fzf]
+repo = "junegunn/fzf"
+version = "0.76.0"                           # tag v0.76.0
+asset = "fzf-{version}-linux_{arch}.tar.gz"  # {arch} = amd64 / arm64（fzf 命名与上两者不同）
+bin = "fzf"
+
+[release.tldr]
+repo = "tealdeer-rs/tealdeer"
+version = "1.9.1"                            # tag v1.9.1，裸二进制而非压缩包
+asset = "tealdeer-linux-{arch}-musl"         # {arch} = x86_64 / aarch64
+bin = "tealdeer"
+
+[pip]
+# `pip install --user` pin 版本，2026-12-23 取自 PyPI JSON API 的 info.version
+thefuck = "3.32"
+trash-cli = "0.26.9.29"
