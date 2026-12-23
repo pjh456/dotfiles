@@ -69,7 +69,7 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 在 Debian 上，`--packages` 通过 `apt` 安装
 [`packages/debian.txt`](../../packages/debian.txt)，并打印需要手动编译的软件包。
 Debian 稳定版（trixie）的 main 里还没有 hyprland——请用 testing，或 stable
-加上 trixie-backports。两个细节：
+加上 trixie-backports。三个细节：
 
 - `tlp` 与 `power-profiles-daemon` 冲突。waybar 的
   `power-profiles-daemon` 模块（以及 `dotctl watch power` 服务）需要
@@ -77,6 +77,8 @@ Debian 稳定版（trixie）的 main 里还没有 hyprland——请用 testing�
   `/etc/tlp.conf` 里设置 `TLP_PD_ENABLE=1` 启用。
 - Arch 的 `fcitx5-gtk` 在 Debian 上叫 `fcitx5-frontend-gtk3` /
   `fcitx5-frontend-gtk4`。
+- Debian 的 `bat` 包把可执行文件装成 `batcat`；安装器会创建
+  `~/.local/bin/bat` 软链，让 shell 别名直接可用。
 
 ### 手动编译（Debian）
 
@@ -84,11 +86,9 @@ Debian 稳定版（trixie）的 main 里还没有 hyprland——请用 testing�
 
 | 包名                        | 源码                                                        |
 | -------------------------- | ----------------------------------------------------------- |
-| hypridle                   | https://github.com/hyprwm/hypridle                            |
-| hyprlock                   | https://github.com/hyprwm/hyprlock                            |
-| hyprpaper                  | https://github.com/hyprwm/hyprpaper                           |
 | hyprswitch                 | https://github.com/hyprwm/hyprswitch                          |
-| swaync                     | https://github.com/elkowar/swaync                             |
+| hyprshot                   | https://github.com/Gustash/Hyprshot                            |
+| yazi                       | https://github.com/sxyazi/yazi                                |
 | fonts-jetbrains-mono-nerd   | https://github.com/nerd-fonts/nerd-fonts（安装脚本）          |
 | rofi-emoji                 | https://github.com/Mange/rofi-emoji                          |
 

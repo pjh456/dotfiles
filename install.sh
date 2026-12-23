@@ -41,7 +41,7 @@ systemd user services, and set up the on-demand bluetooth sudoers rule.
 Idempotent: safe to re-run.
 
 Options:
-  --packages          also install required packages (arch, debian)
+  --packages          also install required packages (arch derivatives, debian)
   --restore [DIR]     undo a deployment: remove deployed files and restore
                       backed-up originals from DIR (default: newest
                       ~/.dotfiles-backup-*)
@@ -225,6 +225,12 @@ fi
 if [ "$with_packages" -eq 1 ]; then
   . /etc/os-release
 
+  distro_family=unknown
+  case " ${ID:-} ${ID_LIKE:-} " in
+    *" arch "* | *" cachyos "*) distro_family=arch ;;
+    *" debian "*) distro_family=debian ;;
+  esac
+
   SEEN_PKGS=()
 
   aliased_out() {
@@ -300,7 +306,7 @@ if [ "$with_packages" -eq 1 ]; then
   SUDO=
   [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null 2>&1 && SUDO=sudo
 
-  case "$ID" in
+  case "$distro_family" in
     arch)
       load_list packages/arch-official.txt PKGS_OFFICIAL
       load_list packages/arch-aur.txt PKGS_AUR
@@ -317,10 +323,14 @@ if [ "$with_packages" -eq 1 ]; then
         echo "installing AUR packages ($helper)..."
         # AUR helpers refuse to run as root (they escalate via sudo
         # internally), so invoke them bare as the user owning the checkout.
-        if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
-          sudo -u "$SUDO_USER" -H "$helper" -S --needed --noconfirm "${PKGS_AUR[*]}"
+        if [ "$(id -u)" -eq 0 ]; then
+          if [ -n "${SUDO_USER:-}" ]; then
+            sudo -u "$SUDO_USER" -H "$helper" -S --needed --noconfirm "${PKGS_AUR[@]}"
+          else
+            echo "warning: refusing to run $helper as root; run --packages as a normal user" >&2
+          fi
         else
-          "$helper" -S --needed --noconfirm "${PKGS_AUR[*]}"
+          "$helper" -S --needed --noconfirm "${PKGS_AUR[@]}"
         fi
       else
         echo "note: no AUR helper (yay/paru/buttercup) found, skipped: ${PKGS_AUR[*]}"
@@ -336,13 +346,21 @@ if [ "$with_packages" -eq 1 ]; then
       DEBIAN_FRONTEND=noninteractive $SUDO apt-get update -qq
       DEBIAN_FRONTEND=noninteractive $SUDO apt-get install --yes --no-install-recommends "${PKGS_OFFICIAL[@]}"
 
+      # Debian names the bat binary batcat (to avoid conflicting with bacula's
+      # bat); expose it as bat so the shell aliases work unchanged.
+      if command -v batcat >/dev/null 2>&1 && ! command -v bat >/dev/null 2>&1; then
+        mkdir -p "$HOME/.local/bin"
+        ln -sf "$(command -v batcat)" "$HOME/.local/bin/bat"
+        echo "linked ~/.local/bin/bat -> $(command -v batcat)"
+      fi
+
       if [ "${#PKGS_MANUAL[@]}" -gt 0 ]; then
         echo "note: no Debian packages for: ${PKGS_MANUAL[*]}"
-        echo "      build from source (see README 'Manual builds')"
+        echo "      build from source (see docs/install.md 'Manual builds')"
       fi
       ;;
     *)
-      echo "error: --packages supports 'arch' and 'debian' (detected: $ID)" >&2
+      echo "error: --packages supports arch (and derivatives) and debian (detected: ${ID:-unknown})" >&2
       exit 1
       ;;
   esac

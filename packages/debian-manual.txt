@@ -1,8 +1,6 @@
-# No Debian package — build from source (urls in README)
-hypridle
-hyprlock
-hyprpaper
+# No Debian package — build from source (urls in docs/install.md)
 hyprswitch
-swaync
+hyprshot
+yazi
 fonts-jetbrains-mono-nerd
 rofi-emoji

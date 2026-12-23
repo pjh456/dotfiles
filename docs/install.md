@@ -77,7 +77,7 @@ read them at shell startup): `snyk/token`, `huggingface/token`.
 On Debian, `--packages` installs [`packages/debian.txt`](../packages/debian.txt)
 via `apt` and prints the packages that need a manual build. Debian stable
 (trixie) predates hyprland in main — use testing, or stable with
-trixie-backports. Two specifics:
+trixie-backports. Three specifics:
 
 - `tlp` conflicts with `power-profiles-daemon`. The waybar
   `power-profiles-daemon` module (and the `dotctl watch power` service) need the
@@ -85,6 +85,8 @@ trixie-backports. Two specifics:
   built-in — enable it with `TLP_PD_ENABLE=1` in `/etc/tlp.conf`.
 - Arch's `fcitx5-gtk` is `fcitx5-frontend-gtk3` / `fcitx5-frontend-gtk4`
   on Debian.
+- Debian's `bat` package installs the binary as `batcat`; the installer
+  links `~/.local/bin/bat` to it so the shell aliases work unchanged.
 
 ### Manual builds (Debian)
 
@@ -92,11 +94,9 @@ No Debian package exists for these; build from source:
 
 | Package                        | Source                                                        |
 | ------------------------------ | ------------------------------------------------------------- |
-| hypridle                       | https://github.com/hyprwm/hypridle                            |
-| hyprlock                       | https://github.com/hyprwm/hyprlock                            |
-| hyprpaper                      | https://github.com/hyprwm/hyprpaper                           |
 | hyprswitch                     | https://github.com/hyprwm/hyprswitch                          |
-| swaync                         | https://github.com/elkowar/swaync                             |
+| hyprshot                       | https://github.com/Gustash/Hyprshot                            |
+| yazi                           | https://github.com/sxyazi/yazi                                |
 | fonts-jetbrains-mono-nerd      | https://github.com/nerd-fonts/nerd-fonts (install script)     |
 | rofi-emoji                     | https://github.com/Mange/rofi-emoji                           |
 
