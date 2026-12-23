@@ -14,15 +14,107 @@ body,
 }
 
 body {
-  background: #1e1e2e;
-  color: #cdd6f4;
-  font-family: system-ui, sans-serif;
+  background: color-mix(in srgb, var(--tutorial-accent) 8%, black);
+  color: color-mix(in srgb, var(--tutorial-accent) 12%, white);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
 }
 
-.scaffold {
-  display: grid;
-  place-content: center;
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--tutorial-gap) * 2);
   min-height: 100vh;
-  padding: 2rem;
-  text-align: center;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: calc(var(--tutorial-gap) * 2) var(--tutorial-gap);
+}
+
+.placeholder__header {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.placeholder__eyebrow {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tutorial-accent);
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  line-height: 1.1;
+}
+
+h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--tutorial-accent-alt);
+}
+
+.placeholder__lead {
+  margin: 0;
+  max-width: 42rem;
+  color: color-mix(in srgb, var(--tutorial-accent) 20%, white);
+}
+
+.facts {
+  display: grid;
+  gap: var(--tutorial-gap);
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+.fact-card {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  padding: calc(var(--tutorial-gap) * 1.25);
+  border: 1px solid
+    color-mix(in srgb, var(--tutorial-accent) 35%, transparent);
+  border-radius: var(--tutorial-rounding);
+  background: color-mix(in srgb, var(--tutorial-accent) 5%, black);
+}
+
+.fact-card__value {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--tutorial-accent-alt);
+}
+
+.fact-card__list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.fact-card__modules {
+  display: block;
+  color: color-mix(in srgb, var(--tutorial-accent) 30%, white);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.placeholder__footer {
+  margin-top: auto;
+  padding-top: var(--tutorial-gap);
+  border-top: 1px solid var(--tutorial-muted-border);
+  font-size: 0.8rem;
+  color: color-mix(in srgb, var(--tutorial-accent) 25%, white);
+}
+
+.placeholder__footer p {
+  margin: 0;
+}
+
+code {
+  font-family: ui-monospace, "SFMono-Regular", monospace;
+  font-size: 0.9em;
+  color: var(--tutorial-accent);
 }
