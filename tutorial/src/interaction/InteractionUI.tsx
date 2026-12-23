@@ -6,14 +6,15 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import {
+  exitCapture,
+  isFreshEscape,
+  releaseKeyboardLock,
+  type KeyboardLockLike,
+} from "./capture";
+import {
   formatBindingTokens,
   type NormalizedBinding,
 } from "./model";
-
-interface KeyboardLockLike {
-  lock?: () => Promise<void>;
-  unlock?: () => void;
-}
 
 function getKeyboardLock(): KeyboardLockLike | undefined {
   if (typeof navigator === "undefined") return undefined;
@@ -106,13 +107,27 @@ export function InteractionHud({ submapHint }: { submapHint: string | null }) {
 
   useEffect(() => {
     if (!capturing) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isFreshEscape(event)) return;
+      // Capture Esc takes precedence over the shortcut controller: it exits
+      // capture and never reaches the controller's keydown handling (so it
+      // cannot also act as a shortcut or submap reset), even with a card open.
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      void exitCapture({ keyboard: getKeyboardLock(), fullscreen: document });
+      setCapturing(false);
+      setMessage("已退出全屏捕获");
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [capturing]);
+
+  useEffect(() => {
+    if (!capturing) return;
     const onFullscreenChange = () => {
       if (document.fullscreenElement) return;
-      try {
-        getKeyboardLock()?.unlock?.();
-      } catch {
-        // The lock may already be released by the browser.
-      }
+      releaseKeyboardLock(getKeyboardLock());
       setCapturing(false);
       setMessage("已退出全屏捕获");
     };
@@ -123,11 +138,7 @@ export function InteractionHud({ submapHint }: { submapHint: string | null }) {
 
   useEffect(
     () => () => {
-      try {
-        getKeyboardLock()?.unlock?.();
-      } catch {
-        // Ignore cleanup failures on unsupported browsers.
-      }
+      releaseKeyboardLock(getKeyboardLock());
     },
     [],
   );
@@ -136,18 +147,7 @@ export function InteractionHud({ submapHint }: { submapHint: string | null }) {
     event.currentTarget.blur();
     const keyboard = getKeyboardLock();
     if (capturing) {
-      try {
-        keyboard?.unlock?.();
-      } catch {
-        // Ignore unlock failures.
-      }
-      if (document.fullscreenElement) {
-        try {
-          await document.exitFullscreen();
-        } catch {
-          // Ignore exit failures.
-        }
-      }
+      await exitCapture({ keyboard, fullscreen: document });
       setCapturing(false);
       setMessage("已退出全屏捕获");
       return;
@@ -169,18 +169,7 @@ export function InteractionHud({ submapHint }: { submapHint: string | null }) {
       setCapturing(true);
       setMessage("已开启全屏捕获，按 Esc 退出");
     } catch {
-      try {
-        keyboard.unlock?.();
-      } catch {
-        // Ignore unlock failures after a rejected lock request.
-      }
-      if (document.fullscreenElement) {
-        try {
-          await document.exitFullscreen();
-        } catch {
-          // Ignore exit failures after a rejected lock request.
-        }
-      }
+      await exitCapture({ keyboard, fullscreen: document });
       setCapturing(false);
       setMessage("全屏捕获不可用，可直接点击键帽");
     }
