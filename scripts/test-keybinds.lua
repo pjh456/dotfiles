@@ -179,13 +179,17 @@ end
 
 local emoji = find_bind("SUPER + period")
 expect(type(emoji.action) == "function", "emoji bind should be a handler function")
-for _, class in ipairs({ nil, "", "foot" }) do
-	active_window = class and { class = class } or nil
+for _, case in ipairs({
+	{ window = nil, label = "nil" },
+	{ window = { class = "" }, label = "" },
+	{ window = { class = "foot" }, label = "foot" },
+}) do
+	active_window = case.window
 	commands = {}
 	emoji.action()
 	expect(
 		#commands == 1 and commands[1] == "~/.local/bin/dotctl menu emoji",
-		"emoji command mismatch for class " .. tostring(class)
+		"emoji command mismatch for class " .. case.label
 	)
 end
 for _, class in ipairs({ "QQ", "qq", "linuxqq", "com.tencent.qq" }) do
