@@ -49,7 +49,21 @@ button {
 .desktop {
   position: fixed;
   inset: 0;
+  margin: 0;
   background: var(--desktop-base);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .desktop__viewport {
@@ -367,8 +381,8 @@ button {
   padding: 7px 11px 7px 13px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--desktop-text) 12%, transparent);
-  background: color-mix(in srgb, var(--desktop-window-surface) 84%, transparent);
-  color: color-mix(in srgb, var(--desktop-text) 76%, transparent);
+  background: color-mix(in srgb, var(--desktop-window-surface) 88%, transparent);
+  color: color-mix(in srgb, var(--desktop-text) 84%, transparent);
   font-size: 12px;
   line-height: 1.35;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
@@ -382,7 +396,7 @@ button {
 }
 
 .interaction-strip__status {
-  color: color-mix(in srgb, var(--desktop-text) 88%, transparent);
+  color: color-mix(in srgb, var(--desktop-text) 92%, transparent);
   white-space: nowrap;
 }
 

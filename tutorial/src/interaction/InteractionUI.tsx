@@ -3,6 +3,7 @@ import {
   useId,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import {
@@ -48,6 +49,13 @@ function ShortcutCard({
     okRef.current?.focus({ preventScroll: true });
   }, [binding.id]);
 
+  const onDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    // Only the OK button is focusable inside the modal card; keep Tab there.
+    if (event.key !== "Tab") return;
+    event.preventDefault();
+    okRef.current?.focus({ preventScroll: true });
+  };
+
   return (
     <div className="shortcut-overlay">
       <div
@@ -57,9 +65,11 @@ function ShortcutCard({
         aria-labelledby={titleId}
         aria-describedby={descId}
         data-binding={binding.keys}
+        onKeyDown={onDialogKeyDown}
       >
         <div
           className="shortcut-card__keys"
+          role="group"
           aria-label={`按键 ${labels.join(" + ")}`}
         >
           {labels.map((label, index) => (
@@ -68,7 +78,9 @@ function ShortcutCard({
             </span>
           ))}
         </div>
-        <div className="shortcut-card__eyebrow">{binding.title.en}</div>
+        <div className="shortcut-card__eyebrow" lang="en">
+          {binding.title.en}
+        </div>
         <h2 id={titleId} className="shortcut-card__title">
           {binding.title.zh}
         </h2>
@@ -80,6 +92,7 @@ function ShortcutCard({
             ref={okRef}
             type="button"
             className="shortcut-card__ok"
+            aria-keyshortcuts="Enter"
             onClick={onClose}
           >
             OK
@@ -205,7 +218,11 @@ export function InteractionHud({
           {submapHint}
         </div>
       ) : null}
-      <div className="interaction-strip">
+      <div
+        className="interaction-strip"
+        role="group"
+        aria-label="快捷键操作提示"
+      >
         <span className="interaction-strip__hint">
           点击修饰键可锁定，再按目标键或点击键帽；Enter 关闭卡片
         </span>

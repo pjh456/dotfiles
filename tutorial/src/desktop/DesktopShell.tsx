@@ -55,7 +55,8 @@ export function DesktopShell() {
   } as CSSProperties;
 
   return (
-    <div className="desktop" style={vars as CSSProperties}>
+    <main className="desktop" style={vars as CSSProperties}>
+      <h1 className="visually-hidden">Hyprland Dotfiles 交互式教程</h1>
       <div className="desktop__viewport">
         <div className="desktop__stage" style={stageStyle}>
           <HyprlandFrame insets={insets}>
@@ -86,6 +87,6 @@ export function DesktopShell() {
           />
         </div>
       </div>
-    </div>
+    </main>
   );
 }
