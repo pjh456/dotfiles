@@ -1,0 +1,119 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  type ReactNode,
+} from "react";
+import {
+  createInitialDesktopState,
+  desktopReducer,
+  OSD_DURATION_MS,
+  type DesktopAction,
+  type DesktopState,
+} from "./state";
+
+export interface DesktopActions {
+  dispatch(action: DesktopAction): void;
+  volumeUp(): void;
+  volumeDown(): void;
+  toggleMute(): void;
+  brightnessUp(): void;
+  brightnessDown(): void;
+  switchWorkspace(id: number): void;
+  moveWindowToWorkspace(id: number): void;
+  toggleDnd(): void;
+  toggleNotification(): void;
+  toggleBluetooth(): void;
+  toggleNetwork(): void;
+  hideOsd(id: number): void;
+}
+
+export interface DesktopContextValue {
+  state: DesktopState;
+  actions: DesktopActions;
+}
+
+const DesktopContext = createContext<DesktopContextValue | null>(null);
+
+interface ProviderArgs {
+  workspaceIds: number[];
+  initialNow?: number;
+}
+
+function initDesktopState(args: ProviderArgs): DesktopState {
+  return createInitialDesktopState({
+    workspaceIds: args.workspaceIds,
+    now: args.initialNow,
+  });
+}
+
+export interface DesktopProviderProps {
+  workspaceIds: number[];
+  initialNow?: number;
+  children: ReactNode;
+}
+
+export function DesktopProvider({
+  workspaceIds,
+  initialNow,
+  children,
+}: DesktopProviderProps) {
+  const [state, dispatch] = useReducer(desktopReducer, {
+    workspaceIds,
+    initialNow,
+  }, initDesktopState);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      dispatch({ type: "tick", now: Date.now() });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const osdId = state.osd?.id;
+  useEffect(() => {
+    if (osdId === undefined) return;
+    const timer = window.setTimeout(() => {
+      dispatch({ type: "hide-osd", id: osdId });
+    }, OSD_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [osdId]);
+
+  const actions = useMemo<DesktopActions>(
+    () => ({
+      dispatch,
+      volumeUp: () => dispatch({ type: "volume-up" }),
+      volumeDown: () => dispatch({ type: "volume-down" }),
+      toggleMute: () => dispatch({ type: "toggle-mute" }),
+      brightnessUp: () => dispatch({ type: "brightness-up" }),
+      brightnessDown: () => dispatch({ type: "brightness-down" }),
+      switchWorkspace: (id) => dispatch({ type: "switch-workspace", id }),
+      moveWindowToWorkspace: (id) => dispatch({ type: "move-window", id }),
+      toggleDnd: () => dispatch({ type: "toggle-dnd" }),
+      toggleNotification: () => dispatch({ type: "toggle-notification" }),
+      toggleBluetooth: () => dispatch({ type: "toggle-bluetooth" }),
+      toggleNetwork: () => dispatch({ type: "toggle-network" }),
+      hideOsd: (id) => dispatch({ type: "hide-osd", id }),
+    }),
+    [],
+  );
+
+  const value = useMemo(() => ({ state, actions }), [state, actions]);
+  return (
+    <DesktopContext.Provider value={value}>{children}</DesktopContext.Provider>
+  );
+}
+
+export function useDesktop(): DesktopContextValue {
+  const value = useContext(DesktopContext);
+  if (!value) {
+    throw new Error("useDesktop must be used inside DesktopProvider");
+  }
+  return value;
+}
+
+export function useDesktopActions(): DesktopActions {
+  return useDesktop().actions;
+}
