@@ -33,14 +33,15 @@ stopped), and the mpv/power watchers are event-driven instead of polling.
 | `dotctl doctor` | Check hwmon, D-Bus, Hyprland socket and external commands |
 | `dotctl guard --once` | Probe Hyprland liveness once; `dotctl guard` runs the log mirror |
 | `dotctl install --repo-root ~/dotfiles` | Deploy `etc/` into `$HOME` (normally called by `install.sh`) |
-| `dotctl sync [--repo-root DIR] [--home DIR] [--dry-run]` | Install the pinned user-space stack from `packages/bundle.toml`: GitHub releases into `~/.local/bin`, pip packages with `--user`, and zinit |
+| `dotctl sync [--repo-root DIR] [--home DIR] [--dry-run]` | Install the pinned user-space stack from `packages/bundle.toml`: GitHub releases into `~/.local/bin`, pip packages with `--user`, and pinned zinit |
 | `dotctl restore [DIR]` | Undo a deployment (normally called by `install.sh --restore`) |
 
 `sync` is idempotent: it skips a release when `<bin> --version` matches the
 pin, verifies a download with the release `SHA256SUMS` (or an asset-side
 `<asset>.sha256`) when available, installs pip pins with `--user`, and keeps
-zinit at `~/.local/share/zinit/zinit.git`. `--dry-run` prints the planned
-actions without downloading or writing files.
+zinit at `~/.local/share/zinit/zinit.git` (an existing `zinit.zsh` checkout is
+left alone). `--dry-run` prints the planned actions without downloading or
+writing files.
 
 ## Package pins
 
@@ -50,8 +51,9 @@ stack. Each `[release.<name>]` entry pins a GitHub release with four keys:
 `asset` (asset-name template — `{version}` expands to the pin, `{arch}` to
 the arch string that asset uses, e.g. `x86_64` or `amd64`), and `bin` (the
 file installed into `~/.local/bin`). `[pip]` pins `pip install --user`
-versions. To upgrade a pin, change its `version` and re-run `dotctl sync`
-(or `install.sh`, which calls it).
+versions; `[zinit]` pins the zinit repo and tag (`v<version>`) used for
+fresh installs. To upgrade a pin, change its `version` and re-run
+`dotctl sync` (or `install.sh`, which calls it).
 
 pip pins are retried once with `--break-system-packages` on PEP 668
 externally-managed systems (Debian and friends). A freshly installed

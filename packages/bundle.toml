@@ -9,7 +9,10 @@
 # - tldr：本机 `pacman -Qi tldr` 解析到 tealdeer（Provides: tldr）；Arch 官方
 #   extra 的 tldr 包是 Python 客户端（tldr-pages/tldr-python-client）。因
 #   tealdeer-rs/tealdeer 的 GitHub release 是命名规整的 musl 静态裸二进制，
-#   可模板化，故 [release.tldr] 采用 tealdeer。
+#   可模板化，故 [release.tldr] 采用 tealdeer；其命令入口是 `tldr`，
+#   所以 bin 也必须是 `tldr`（装成 `tealdeer` 会被发行版的 /usr/bin/tldr 遮蔽）。
+# - [zinit]：zsh 插件管理器，固定 GitHub tag（v<version>）；已存在的 zinit
+#   安装会被跳过。
 
 [release.starship]
 repo = "starship/starship"
@@ -33,9 +36,13 @@ bin = "fzf"
 repo = "tealdeer-rs/tealdeer"
 version = "1.9.1"                            # tag v1.9.1，裸二进制而非压缩包
 asset = "tealdeer-linux-{arch}-musl"         # {arch} = x86_64 / aarch64
-bin = "tealdeer"
+bin = "tldr"
 
 [pip]
 # `pip install --user` pin 版本，2026-12-23 取自 PyPI JSON API 的 info.version
 thefuck = "3.32"
 trash-cli = "0.26.9.29"
+
+[zinit]
+repo = "zdharma-continuum/zinit"
+version = "3.17.2"                           # tag v3.17.2

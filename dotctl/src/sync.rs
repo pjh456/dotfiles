@@ -1,15 +1,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
 
-const ZINIT_REPO: &str = "https://github.com/zdharma-continuum/zinit.git";
-const ZINIT_TARBALL: &str =
-    "https://github.com/zdharma-continuum/zinit/archive/refs/heads/master.tar.gz";
 const PACKAGE_LISTS: [&str; 2] = ["packages/arch-official.txt", "packages/debian.txt"];
 
 #[derive(Debug)]
@@ -22,9 +20,16 @@ struct Release {
 }
 
 #[derive(Debug)]
+struct Zinit {
+    repo: String,
+    version: String,
+}
+
+#[derive(Debug)]
 struct Manifest {
     releases: Vec<Release>,
     pip: BTreeMap<String, String>,
+    zinit: Zinit,
 }
 
 pub fn sync(repo_root: &Path, home: &Path, dry_run: bool) -> Result<()> {
@@ -47,7 +52,7 @@ pub fn sync(repo_root: &Path, home: &Path, dry_run: bool) -> Result<()> {
         failures += 1;
     }
 
-    if let Err(err) = sync_zinit(home, scratch.as_deref(), dry_run) {
+    if let Err(err) = sync_zinit(home, &manifest.zinit, scratch.as_deref(), dry_run) {
         eprintln!("error: zinit: {err:#}");
         failures += 1;
     }
@@ -116,7 +121,7 @@ fn sync_release(
     fs::rename(&staged, &target)
         .with_context(|| format!("rename {} -> {}", staged.display(), target.display()))?;
     println!("installed {} {}", release.bin, release.version);
-    if fresh && release.bin == "tealdeer" {
+    if fresh && release.bin == "tldr" {
         update_tealdeer_cache(&target);
     }
     Ok(())
@@ -262,13 +267,11 @@ fn find_binary(root: &Path, bin: &str) -> Result<PathBuf> {
     let mut candidates = Vec::new();
     find_binary_walk(root, bin, &mut candidates)?;
     candidates.sort_by_key(|path| {
-        (
-            !path
-                .metadata()
-                .map(|m| m.permissions().readonly())
-                .unwrap_or(true),
-            path.components().count(),
-        )
+        let executable = path
+            .metadata()
+            .map(|meta| meta.permissions().mode() & 0o111 != 0)
+            .unwrap_or(false);
+        (!executable, path.components().count())
     });
     candidates
         .into_iter()
@@ -399,10 +402,12 @@ fn pip_show(pip: &[String], name: &str) -> Option<String> {
         })
 }
 
-fn sync_zinit(home: &Path, scratch: Option<&Path>, dry_run: bool) -> Result<()> {
+fn sync_zinit(home: &Path, zinit: &Zinit, scratch: Option<&Path>, dry_run: bool) -> Result<()> {
     let parent = home.join(".local/share/zinit");
     let target = parent.join("zinit.git");
-    if target.join(".git").is_dir() {
+    // Git checkouts have .git, tarball fallbacks do not; zinit.zsh is the
+    // file .zshrc actually sources and identifies both complete installs.
+    if target.join("zinit.zsh").is_file() {
         println!("ok zinit (skip)");
         return Ok(());
     }
@@ -412,19 +417,30 @@ fn sync_zinit(home: &Path, scratch: Option<&Path>, dry_run: bool) -> Result<()> 
         } else {
             "download tarball"
         };
-        println!("would install zinit ({method}) -> {}", target.display());
+        println!(
+            "would install zinit v{} ({method}) -> {}",
+            zinit.version,
+            target.display()
+        );
         return Ok(());
     }
 
     fs::create_dir_all(&parent).with_context(|| format!("create {}", parent.display()))?;
     if have_cmd("git") {
+        if target.exists() {
+            fs::remove_dir_all(&target).with_context(|| format!("remove {}", target.display()))?;
+        }
+        let repo = format!("https://github.com/{}.git", zinit.repo);
+        let tag = format!("v{}", zinit.version);
         run_status(
             "git",
             [
                 "clone",
                 "--depth",
                 "1",
-                ZINIT_REPO,
+                "--branch",
+                &tag,
+                &repo,
                 target.to_str().context("zinit path is not UTF-8")?,
             ],
             None,
@@ -432,26 +448,43 @@ fn sync_zinit(home: &Path, scratch: Option<&Path>, dry_run: bool) -> Result<()> 
         )?;
     } else {
         let scratch = scratch.context("scratch directory missing")?;
-        let tarball = scratch.join("zinit-master.tar.gz");
-        download(ZINIT_TARBALL, &tarball)?;
-        let extracted = parent.join("zinit-master");
+        let tarball = scratch.join("zinit.tar.gz");
+        let url = format!(
+            "https://github.com/{}/archive/refs/tags/v{}.tar.gz",
+            zinit.repo, zinit.version
+        );
+        download(&url, &tarball)?;
+        let extracted = scratch.join("zinit-extract");
         if extracted.exists() {
             fs::remove_dir_all(&extracted)
                 .with_context(|| format!("remove {}", extracted.display()))?;
         }
+        fs::create_dir_all(&extracted)
+            .with_context(|| format!("create {}", extracted.display()))?;
         run_status(
             "tar",
             [
                 "-xzf",
                 tarball.to_str().context("tarball path is not UTF-8")?,
+                "-C",
+                extracted.to_str().context("extract path is not UTF-8")?,
             ],
-            Some(&parent),
+            None,
             "extract zinit tarball",
         )?;
-        fs::rename(&extracted, &target)
-            .with_context(|| format!("rename {} -> {}", extracted.display(), target.display()))?;
+        let checkout = fs::read_dir(&extracted)
+            .with_context(|| format!("read {}", extracted.display()))?
+            .flatten()
+            .map(|entry| entry.path())
+            .find(|path| path.join("zinit.zsh").is_file())
+            .with_context(|| format!("find zinit.zsh in {}", extracted.display()))?;
+        if target.exists() {
+            fs::remove_dir_all(&target).with_context(|| format!("remove {}", target.display()))?;
+        }
+        fs::rename(&checkout, &target)
+            .with_context(|| format!("rename {} -> {}", checkout.display(), target.display()))?;
     }
-    println!("installed zinit");
+    println!("installed zinit v{}", zinit.version);
     Ok(())
 }
 
@@ -473,7 +506,9 @@ fn report_distro_overlap(repo_root: &Path, manifest: &Manifest) -> Result<()> {
                 continue;
             }
             if managed.contains(name) && reported.insert(name.to_owned()) {
-                println!("发行版清单也有 {name}，PATH 上清单版遮蔽它，保留作回退");
+                println!(
+                    "发行版清单也有 {name}；~/.local/bin 的固定版在 PATH 上优先，发行版包保留作回退"
+                );
             }
         }
     }
@@ -520,7 +555,20 @@ fn read_manifest(path: &Path) -> Result<Manifest> {
         })
         .collect::<Result<BTreeMap<_, _>>>()?;
 
-    Ok(Manifest { releases, pip })
+    let zinit_table = table
+        .get("zinit")
+        .and_then(toml::Value::as_table)
+        .context("missing [zinit] table")?;
+    let zinit = Zinit {
+        repo: string_field(zinit_table, "zinit", "repo")?,
+        version: string_field(zinit_table, "zinit", "version")?,
+    };
+
+    Ok(Manifest {
+        releases,
+        pip,
+        zinit,
+    })
 }
 
 fn string_field(table: &toml::Table, key: &str, field: &str) -> Result<String> {
@@ -549,11 +597,26 @@ fn uname_machine() -> Result<String> {
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
 
+fn curl_common_args() -> [&'static str; 9] {
+    [
+        "-fsSL",
+        "--connect-timeout",
+        "15",
+        "--max-time",
+        "300",
+        "--retry",
+        "2",
+        "--retry-delay",
+        "1",
+    ]
+}
+
 fn download(url: &str, target: &Path) -> Result<()> {
     let status = Command::new("curl")
-        .args(["-fsSL", url])
-        .arg("-o")
+        .args(curl_common_args())
+        .args(["-o"])
         .arg(target)
+        .arg(url)
         .status()
         .with_context(|| format!("run curl for {url}"))?;
     if !status.success() {
@@ -564,9 +627,11 @@ fn download(url: &str, target: &Path) -> Result<()> {
 
 fn download_optional(url: &str, target: &Path) -> Result<bool> {
     match Command::new("curl")
-        .args(["-fsSL", url])
-        .arg("-o")
+        .args(curl_common_args())
+        .args(["-o"])
         .arg(target)
+        .arg(url)
+        .stderr(std::process::Stdio::null())
         .status()
     {
         Ok(status) => Ok(status.success()),
@@ -598,7 +663,6 @@ fn run_status(
 }
 
 fn set_executable(path: &Path) -> Result<()> {
-    use std::os::unix::fs::PermissionsExt;
     fs::set_permissions(path, fs::Permissions::from_mode(0o755))
         .with_context(|| format!("chmod +x {}", path.display()))
 }
@@ -699,6 +763,28 @@ mod tests {
     }
 
     #[test]
+    fn find_binary_prefers_executable_and_shallowest() {
+        let root = std::env::temp_dir().join(format!(
+            "dotctl-sync-find-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let deep = root.join("deep/nested");
+        fs::create_dir_all(&deep).unwrap();
+        fs::write(root.join("tool"), b"not executable").unwrap();
+        fs::write(deep.join("tool"), b"executable").unwrap();
+        fs::set_permissions(root.join("tool"), fs::Permissions::from_mode(0o644)).unwrap();
+        fs::set_permissions(deep.join("tool"), fs::Permissions::from_mode(0o755)).unwrap();
+
+        let found = find_binary(&root, "tool").unwrap();
+        assert_eq!(found, deep.join("tool"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn pip_install_args_place_extra_flags_before_the_requirement() {
         assert_eq!(
             pip_install_args("thefuck", "3.32", &[]),
@@ -751,6 +837,10 @@ bin = "tool"
 
 [pip]
 dotctl-sync-absent-pkg = "9.9.9"
+
+[zinit]
+repo = "zdharma-continuum/zinit"
+version = "3.17.2"
 "#,
         )
         .unwrap();
@@ -764,6 +854,33 @@ dotctl-sync-absent-pkg = "9.9.9"
         sync(&repo, &home, true).unwrap();
 
         assert_eq!(fs::read_dir(&home).unwrap().count(), 0);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn existing_zinit_checkout_or_fallback_is_skipped() {
+        let root = std::env::temp_dir().join(format!(
+            "dotctl-sync-zinit-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let home = root.join("home");
+        let target = home.join(".local/share/zinit/zinit.git");
+        fs::create_dir_all(&target).unwrap();
+        fs::write(target.join("zinit.zsh"), b"# zinit\n").unwrap();
+        let zinit = Zinit {
+            repo: "zdharma-continuum/zinit".to_owned(),
+            version: "3.17.2".to_owned(),
+        };
+
+        sync_zinit(&home, &zinit, None, false).unwrap();
+        assert_eq!(
+            fs::read_to_string(target.join("zinit.zsh")).unwrap(),
+            "# zinit\n"
+        );
         fs::remove_dir_all(root).unwrap();
     }
 }
