@@ -71,5 +71,5 @@ Waybar 蓝牙图标同样可以点击：点击会解除 rfkill、启动 `bluetoo
 ├── etc/                       # $HOME 的 1:1 镜像（install.sh 拷贝就位）
 │   ├── .bashrc / .bash_profile / .zshenv / .zshrc / .gitconfig
 │   └── .config/               # hypr、zsh（模块 + 缩写）、fsh、waybar、rofi、swaync、fcitx5、foot、systemd/user、dotctl（天气）等
-└── .github/workflows/         # shellcheck/JSON/安装测试 + dotctl CI/release
+└── .github/workflows/         # shellcheck/JSON/快捷键/安装测试 + dotctl CI/release
 ```

@@ -78,5 +78,5 @@ The Waybar Bluetooth icon is clickable too: click to unblock rfkill, start `blue
 ├── etc/                       # 1:1 mirror of $HOME (copied into place by install.sh)
 │   ├── .bashrc / .bash_profile / .zshenv / .zshrc / .gitconfig
 │   └── .config/               # hypr, zsh (modules + abbreviations), fsh, waybar, rofi, swaync, fcitx5, foot, systemd/user, dotctl (weather), ...
-└── .github/workflows/         # shellcheck/JSON/install tests + dotctl CI/release
+└── .github/workflows/         # shellcheck/JSON/keybind/install tests + dotctl CI/release
 ```
