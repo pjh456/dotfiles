@@ -1,0 +1,30 @@
+{
+  "name": "dotfiles-tutorial",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "export": "mkdir -p src/generated && lua5.4 ../scripts/desktop.lua --json src/generated/desktop.json",
+    "dev": "bun run export && vite",
+    "typecheck": "bun run export && tsc --noEmit",
+    "build": "bun run export && tsc --noEmit && vite build",
+    "test": "bun run export && bun test"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
