@@ -224,11 +224,43 @@ button {
   white-space: nowrap;
 }
 
+.interaction-strip__status {
+  color: color-mix(in srgb, var(--desktop-text) 88%, transparent);
+  white-space: nowrap;
+}
 
+.interaction-capture {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--desktop-accent) 45%, transparent);
+  background: transparent;
+  color: var(--desktop-accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
 
+.interaction-capture:hover {
+  background: color-mix(in srgb, var(--desktop-accent) 14%, transparent);
+}
 
+.interaction-capture.is-active {
+  background: var(--desktop-accent);
+  color: var(--desktop-base);
+}
 
+.interaction-capture.is-unsupported {
+  border-color: color-mix(in srgb, var(--desktop-text) 20%, transparent);
+  color: color-mix(in srgb, var(--desktop-text) 62%, transparent);
+}
 
+.interaction-capture:focus-visible {
+  outline: 2px solid var(--desktop-accent);
+  outline-offset: 2px;
+}
 
 .shortcut-overlay {
   position: absolute;
@@ -367,6 +399,7 @@ button {
     animation: none;
   }
 
+  .interaction-capture,
   .shortcut-card__ok {
     transition: none;
   }
