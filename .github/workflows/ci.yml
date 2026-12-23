@@ -47,6 +47,26 @@ jobs:
           lua5.4 scripts/keybinds.lua --check
           lua5.4 scripts/keybinds.lua --json | python3 -m json.tool > /dev/null
           lua5.4 scripts/test-keybinds.lua
+      - name: Check desktop export
+        run: |
+          lua5.4 scripts/test-desktop.lua
+          lua5.4 scripts/desktop.lua --json > /tmp/desktop-bundle.json
+          python3 -m json.tool /tmp/desktop-bundle.json > /dev/null
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          bundle = json.loads(Path("/tmp/desktop-bundle.json").read_text())
+          assert set(bundle) == {"bindings", "appearance", "waybar", "swaync"}, sorted(bundle)
+          assert isinstance(bundle["waybar"]["config"], list)
+          assert bundle["waybar"]["config"] == json.loads(Path("etc/.config/waybar/config").read_text())
+          assert bundle["waybar"]["styleCss"] == Path("etc/.config/waybar/style.css").read_text()
+          assert bundle["swaync"]["styleCss"] == Path("etc/.config/swaync/style.css").read_text()
+          assert len(bundle["bindings"]["bindings"]) == 33
+          assert len(bundle["bindings"]["submaps"]["resize"]["bindings"]) == 6
+          assert bundle["appearance"]["general"]["gaps_out"] == 12
+          assert bundle["appearance"]["decoration"]["rounding"] == 12
+          PY
 
   arch-install:
     runs-on: ubuntu-latest
