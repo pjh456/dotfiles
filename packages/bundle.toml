@@ -1,4 +1,4 @@
-# dotfiles 包栈清单 —— 单一事实源，供未来的 `dotctl sync` 消费。
+# dotfiles 包栈清单 —— 单一事实源，供 `dotctl sync` 消费。
 #
 # 约定：
 # - [release.<名字>]：pin 一个 GitHub release。version 是上游 release tag 去掉
