@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { createKeyboardMaterials } from "./materials";
-import { Board, MediaStrip } from "./parts";
+import { Board, HintPulse, MediaStrip } from "./parts";
 import type { KeyboardPressStore } from "./press";
 
 export const KEYBOARD_CAMERA = {
@@ -155,14 +155,33 @@ function PressInvalidator({ store }: { store: KeyboardPressStore }) {
   return null;
 }
 
-export function KeyboardScene({ store }: { store: KeyboardPressStore }) {
+export interface KeyboardSceneProps {
+  store: KeyboardPressStore;
+  /** Key ids that should breathe as shortcut hints. */
+  hintKeyIds?: ReadonlySet<string>;
+  /** Accent color (CSS rgb) derived from the active border for hints. */
+  hintColor?: string;
+}
+
+const NO_HINT_KEYS: ReadonlySet<string> = new Set();
+
+export function KeyboardScene({
+  store,
+  hintKeyIds = NO_HINT_KEYS,
+  hintColor = "#ffffff",
+}: KeyboardSceneProps) {
   const materials = useMemo(() => createKeyboardMaterials(), []);
+  const hintMaterials = useMemo(
+    () => new Map<string, THREE.MeshStandardMaterial>(),
+    [],
+  );
 
   useEffect(() => {
     return () => {
       materials.dispose();
+      hintMaterials.clear();
     };
-  }, [materials]);
+  }, [materials, hintMaterials]);
 
   return (
     <>
@@ -171,6 +190,7 @@ export function KeyboardScene({ store }: { store: KeyboardPressStore }) {
       <StudioEnvironment />
       <color attach="background" args={["#27231f"]} />
       <StudioLights />
+      <HintPulse hintMaterials={hintMaterials} active={hintKeyIds.size > 0} />
 
       {/* Warm neutral studio desk. */}
       <mesh
@@ -203,12 +223,18 @@ export function KeyboardScene({ store }: { store: KeyboardPressStore }) {
         materials={materials}
         position={BOARD_POSITION}
         rotationY={0.015}
+        hintKeyIds={hintKeyIds}
+        hintColor={hintColor}
+        hintMaterials={hintMaterials}
       />
       <MediaStrip
         store={store}
         materials={materials}
         position={MEDIA_POSITION}
         rotationY={-0.12}
+        hintKeyIds={hintKeyIds}
+        hintColor={hintColor}
+        hintMaterials={hintMaterials}
       />
     </>
   );

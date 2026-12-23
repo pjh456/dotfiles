@@ -2,12 +2,16 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
 } from "react";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { KeyboardScene, KEYBOARD_CAMERA } from "./KeyboardScene";
 import { KeyboardPressStore } from "./press";
+import { resolveKeyIds } from "./tokens";
+
+const NO_HINT_KEYS: ReadonlySet<string> = new Set();
 
 export interface KeyboardStageHandle {
   /** Press a key by canonical token or key id. */
@@ -20,27 +24,46 @@ export interface KeyboardStageHandle {
 
 export interface KeyboardStageProps {
   /**
-   * Controlled pressed keys by token (e.g. "SUPER", "SHIFT"). Both physical
-   * keys of a shared modifier token press together.
+   * Controlled pressed keys by canonical token (e.g. "SUPER", "SHIFT") or
+   * physical key id (e.g. "shift-left"). Tokens press every physical key of
+   * a shared modifier; key ids press only that side.
    */
   pressedTokens?: ReadonlySet<string>;
+  /** Canonical key tokens that should breathe as shortcut hints. */
+  hintTokens?: ReadonlySet<string>;
+  /** Accent color for the breathing hint glow. */
+  hintColor?: string;
   onKeyPointerDown?: (token: string) => void;
   onKeyPointerUp?: (token: string) => void;
 }
 
 /**
  * Interactive 3D mechanical keyboard scene rendered inside the Hyprland
- * window frame. Pointer presses are tracked internally; Phase 6 can drive
- * keys through `pressedTokens` or the imperative handle.
+ * window frame. Pointer presses are tracked internally; keys can also be
+ * driven through `pressedTokens`, `hintTokens` or the imperative handle.
  */
 export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>(
   function KeyboardStage(
-    { pressedTokens, onKeyPointerDown, onKeyPointerUp },
+    {
+      pressedTokens,
+      hintTokens,
+      hintColor,
+      onKeyPointerDown,
+      onKeyPointerUp,
+    },
     ref,
   ) {
     const storeRef = useRef<KeyboardPressStore | null>(null);
     if (!storeRef.current) storeRef.current = new KeyboardPressStore();
     const store = storeRef.current;
+    const hintKeyIds = useMemo(() => {
+      if (!hintTokens || hintTokens.size === 0) return NO_HINT_KEYS;
+      const ids = new Set<string>();
+      for (const token of hintTokens) {
+        for (const keyId of resolveKeyIds(token)) ids.add(keyId);
+      }
+      return ids;
+    }, [hintTokens]);
 
     store.callbacks = { onKeyPointerDown, onKeyPointerUp };
 
@@ -118,7 +141,11 @@ export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>
             gl.shadowMap.type = THREE.PCFShadowMap;
           }}
         >
-          <KeyboardScene store={store} />
+          <KeyboardScene
+            store={store}
+            hintKeyIds={hintKeyIds}
+            hintColor={hintColor}
+          />
         </Canvas>
         <div className="keyboard-stage__vignette" aria-hidden="true" />
       </div>

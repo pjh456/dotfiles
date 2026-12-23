@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import {
@@ -34,6 +34,81 @@ import {
   PRESS_SPRING_STIFFNESS,
   type KeyboardPressStore,
 } from "./press";
+
+export const HINT_PULSE_PERIOD_SECONDS = 2.2;
+export const HINT_PULSE_MIN_INTENSITY = 0.24;
+export const HINT_PULSE_MAX_INTENSITY = 1.0;
+export const HINT_STATIC_INTENSITY = 0.46;
+
+type HintMaterials = Map<string, THREE.MeshStandardMaterial>;
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+
+  return reduced;
+}
+
+/**
+ * Drives the gentle breathing highlight on hinted keycaps. With hints present
+ * the render loop stays awake via invalidate; when hints disappear or for
+ * reduced motion only a single wake-up frame is requested.
+ */
+export function HintPulse({
+  hintMaterials,
+  active,
+}: {
+  hintMaterials: HintMaterials;
+  active: boolean;
+}) {
+  const { invalidate } = useThree();
+  const reduced = usePrefersReducedMotion();
+
+  useEffect(() => {
+    invalidate();
+  }, [active, reduced, invalidate]);
+
+  useFrame(({ clock }) => {
+    if (!active) return;
+    if (reduced) {
+      for (const material of hintMaterials.values()) {
+        material.emissiveIntensity = HINT_STATIC_INTENSITY;
+      }
+      return;
+    }
+    const phase =
+      (clock.elapsedTime % HINT_PULSE_PERIOD_SECONDS) /
+      HINT_PULSE_PERIOD_SECONDS;
+    const wave = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
+    const intensity =
+      HINT_PULSE_MIN_INTENSITY +
+      wave * (HINT_PULSE_MAX_INTENSITY - HINT_PULSE_MIN_INTENSITY);
+    for (const material of hintMaterials.values()) {
+      material.emissiveIntensity = intensity;
+    }
+    invalidate();
+  });
+
+  return null;
+}
 
 type KeyRefs = RefObject<Map<string, THREE.Group>>;
 
@@ -104,6 +179,9 @@ interface KeycapProps {
   onPointerDown: (event: ThreeEvent<PointerEvent>) => void;
   onPointerOver: (event: ThreeEvent<PointerEvent>) => void;
   onPointerOut: (event: ThreeEvent<PointerEvent>) => void;
+  hinted: boolean;
+  hintColor: string;
+  hintMaterials: HintMaterials;
 }
 
 function Keycap({
@@ -114,7 +192,11 @@ function Keycap({
   onPointerDown,
   onPointerOver,
   onPointerOut,
+  hinted,
+  hintColor,
+  hintMaterials,
 }: KeycapProps) {
+  const { invalidate } = useThree();
   const row = keycapRowFor(keyDef);
   const heightScale = keycapHeightScaleFor(keyDef);
   const dims = useMemo(
@@ -137,7 +219,35 @@ function Keycap({
     () => createLegendMaterial(keyDef, plane.aspect),
     [keyDef, plane.aspect],
   );
-  const capMaterial = materials[keyDef.role];
+  const baseCapMaterial = materials[keyDef.role];
+  const capMaterial = useMemo(() => {
+    if (!hinted) return baseCapMaterial;
+    const clone = baseCapMaterial.clone();
+    clone.emissive = new THREE.Color(hintColor);
+    clone.emissiveIntensity = HINT_STATIC_INTENSITY;
+    return clone;
+  }, [hinted, baseCapMaterial, hintColor]);
+
+  useEffect(() => {
+    if (!hinted) return;
+    const material = capMaterial as THREE.MeshStandardMaterial;
+    hintMaterials.set(keyDef.id, material);
+    invalidate();
+    return () => {
+      if (hintMaterials.get(keyDef.id) === material) {
+        hintMaterials.delete(keyDef.id);
+      }
+      invalidate();
+      if (material !== baseCapMaterial) material.dispose();
+    };
+  }, [
+    hinted,
+    capMaterial,
+    baseCapMaterial,
+    hintMaterials,
+    keyDef.id,
+    invalidate,
+  ]);
 
   return (
     <group
@@ -171,6 +281,9 @@ interface BoardProps {
   materials: KeyboardMaterials;
   position: [number, number, number];
   rotationY?: number;
+  hintKeyIds?: ReadonlySet<string>;
+  hintColor: string;
+  hintMaterials: HintMaterials;
 }
 
 export function Board({
@@ -178,6 +291,9 @@ export function Board({
   materials,
   position,
   rotationY = 0,
+  hintKeyIds,
+  hintColor,
+  hintMaterials,
 }: BoardProps) {
   const { gl } = useThree();
   const refs = useRef(new Map<string, THREE.Group>());
@@ -326,6 +442,9 @@ export function Board({
               else refs.current.delete(keyDef.id);
             }}
             {...pointerProps(keyDef)}
+            hinted={hintKeyIds?.has(keyDef.id) ?? false}
+            hintColor={hintColor}
+            hintMaterials={hintMaterials}
           />
         );
       })}
@@ -338,6 +457,9 @@ interface MediaStripProps {
   materials: KeyboardMaterials;
   position: [number, number, number];
   rotationY?: number;
+  hintKeyIds?: ReadonlySet<string>;
+  hintColor: string;
+  hintMaterials: HintMaterials;
 }
 
 export function MediaStrip({
@@ -345,6 +467,9 @@ export function MediaStrip({
   materials,
   position,
   rotationY = 0,
+  hintKeyIds,
+  hintColor,
+  hintMaterials,
 }: MediaStripProps) {
   const { gl } = useThree();
   const refs = useRef(new Map<string, THREE.Group>());
@@ -404,6 +529,9 @@ export function MediaStrip({
               else refs.current.delete(keyDef.id);
             }}
             {...pointerProps(keyDef)}
+            hinted={hintKeyIds?.has(keyDef.id) ?? false}
+            hintColor={hintColor}
+            hintMaterials={hintMaterials}
           />
         );
       })}
