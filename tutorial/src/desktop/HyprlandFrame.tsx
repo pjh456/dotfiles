@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { KeyboardStage } from "../keyboard/KeyboardStage";
 import type { FrameInsets } from "./waybarModel";
 
 export function HyprlandFrame({ insets }: { insets: FrameInsets }) {
@@ -16,7 +17,7 @@ export function HyprlandFrame({ insets }: { insets: FrameInsets }) {
       aria-label="Desktop window area"
     >
       <div className="hypr-frame__surface">
-        <p className="stage-hint">3D keyboard arrives in Phase 5</p>
+        <KeyboardStage />
       </div>
     </section>
   );
