@@ -49,6 +49,10 @@ binary `dotctl`. Human docs: `README.md` (English) and `docs/README-zh.md`
 
 ## Making changes
 
+- Keybindings: `etc/.config/hypr/bindings.lua` is the single source of
+  truth (pure data); `keys.lua` loads it and owns runtime handlers. Apply
+  = re-run `install.sh`, reload with `Super + F5`. Regenerate the README
+  tables with `lua5.4 scripts/keybinds.lua --write`; CI runs `--check`.
 - Hyprland: `etc/.config/hypr/hyprland.lua` (+ `keys`/`anim`/`notify`
   modules); apply = re-run `install.sh`, reload with `Super + F5`.
 - Waybar: `etc/.config/waybar/config` (JSON, no extension) — apply with

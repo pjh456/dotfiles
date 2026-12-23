@@ -30,25 +30,32 @@ policy and restart pitfalls: [docs/architecture.md](docs/architecture.md).
 
 ## Keybindings
 
-| Key                   | Action                                           |
-| --------------------- | ------------------------------------------------ |
-| `Super + Return`      | Open foot terminal                               |
-| `Super + Q`           | Close window                                     |
-| `Super + Space`       | Rofi application launcher                        |
-| `Super + .`           | Color emoji picker (inserts into the focused window; copies to the clipboard when `wtype` is not installed) |
-| `Super + L`           | Power menu (shutdown/reboot/lock/suspend/logout) |
-| `Alt + Tab`           | Hyprswitch window switcher                       |
-| `Super + V`           | Clipboard history (cliphist + rofi)              |
-| `Super + W`           | Weather popup (same 7-day forecast as clicking the top-left Waybar module) |
-| `Super + N`           | Toggle notification center (swaync)              |
-| `Super + F5`          | Reload Hyprland + restart Waybar                 |
-| `Ctrl + Alt + A`      | Screenshot region (`hyprshot` region + freeze, copies to clipboard) |
-| `Super + F`           | Fullscreen                                       |
-| Waybar Bluetooth icon | Click: unblock rfkill, start `bluetooth.service` + power on adapter, then open `blueman-manager` (if already active it just opens the manager) |
-| `Super + 1-5`         | Switch workspace                                 |
-| `Super + Shift + 1-5` | Move window to workspace                         |
-| `Super + R`           | Resize mode (arrow keys to resize)               |
-| `XF86Audio*` / `XF86MonBrightness*` | Volume / brightness OSD popup (swaync) |
+<!-- Keybindings table is generated from etc/.config/hypr/bindings.lua; edit that file and run `lua5.4 scripts/keybinds.lua --write`. -->
+<!-- keybinds:begin -->
+| Key                          | Action                                                                                                                            |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `Super + Return`             | Open the foot terminal                                                                                                            |
+| `Super + Space`              | Open the Rofi application launcher                                                                                                |
+| `Super + .`                  | Color emoji picker (inserts into the focused window; copies to the clipboard when wtype is missing, and pastes with Ctrl+V in QQ) |
+| `Super + V`                  | Clipboard history (cliphist + rofi)                                                                                               |
+| `Super + W`                  | Weather popup (same 7-day forecast as clicking the top-left Waybar module)                                                        |
+| `Super + N`                  | Toggle notification center (swaync)                                                                                               |
+| `Super + Q`                  | Close the focused window                                                                                                          |
+| `Alt + Tab`                  | Hyprswitch window switcher                                                                                                        |
+| `Super + F`                  | Toggle fullscreen for the focused window                                                                                          |
+| `Super + Left/Right/Up/Down` | Focus the window in the arrow direction                                                                                           |
+| `Super + R`                  | Resize mode (arrow keys resize the focused window)                                                                                |
+| `Super + 1-5`                | Switch workspace                                                                                                                  |
+| `Super + Shift + 1-5`        | Move window to workspace                                                                                                          |
+| `Super + Escape`             | Exit the Hyprland session                                                                                                         |
+| `Super + L`                  | Power menu (shutdown/reboot/lock/suspend/logout)                                                                                  |
+| `Super + F5`                 | Reload Hyprland + restart Waybar                                                                                                  |
+| `Ctrl + Alt + A`             | Screenshot region (hyprshot region + freeze, copies to clipboard)                                                                 |
+| `XF86Audio*`                 | Volume up / down / mute OSD popup (swaync)                                                                                        |
+| `XF86MonBrightness*`         | Brightness up / down OSD popup (swaync)                                                                                           |
+<!-- keybinds:end -->
+
+The Waybar Bluetooth icon is clickable too: click to unblock rfkill, start `bluetooth.service`, power on the adapter, then open `blueman-manager` (if already active it just opens the manager).
 
 ## Documentation
 
@@ -63,6 +70,7 @@ policy and restart pitfalls: [docs/architecture.md](docs/architecture.md).
 ```
 ├── install.sh                 # Deploy / restore entrypoint
 ├── AGENTS.md                  # AI agent guide (deploy runbook + repo rules)
+├── scripts/                   # repo tooling (keybinding export/doc generation)
 ├── dotctl/                    # Rust CLI (single static-musl binary)
 ├── docs/                      # install / architecture / dotctl + zh/ Chinese mirror
 ├── packages/                  # pacman / AUR / apt lists (CI-validated)

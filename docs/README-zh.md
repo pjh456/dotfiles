@@ -23,25 +23,32 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 
 ## 快捷键
 
-| 按键                   | 功能                                           |
-| ---------------------- | ---------------------------------------------- |
-| `Super + Return`      | 打开 foot 终端                                 |
-| `Super + Q`           | 关闭窗口                                       |
-| `Super + Space`       | Rofi 应用启动器                                |
-| `Super + .`           | 彩色 emoji 选择器（直接输入到焦点窗口；没装 `wtype` 时复制到剪贴板） |
-| `Super + L`           | 电源菜单（关机/重启/锁屏/休眠/注销）           |
-| `Alt + Tab`           | Hyprswitch 窗口切换                            |
-| `Super + V`           | 剪贴板历史（cliphist + rofi）                  |
-| `Super + W`           | 天气弹窗（与点击左上角 Waybar 天气模块相同的 7 天预报） |
-| `Super + N`           | 切换通知中心（swaync）                         |
-| `Super + F5`          | 重载 Hyprland + 重启 Waybar                    |
-| `Ctrl + Alt + A`      | 区域截图（`hyprshot` 区域 + 冻结，复制到剪贴板） |
-| `Super + F`           | 全屏                                           |
-| Waybar 蓝牙图标        | 点击：解除 rfkill、启动 `bluetooth.service` 并打开适配器，然后打开 `blueman-manager`（服务已在运行时只打开管理器） |
-| `Super + 1-5`         | 切换工作区                                     |
-| `Super + Shift + 1-5` | 移动窗口到工作区                               |
-| `Super + R`           | 缩放模式（方向键调整大小）                     |
-| `XF86Audio*` / `XF86MonBrightness*` | 音量 / 亮度 OSD 弹窗（swaync） |
+<!-- 快捷键表由 etc/.config/hypr/bindings.lua 生成；修改该文件后运行 `lua5.4 scripts/keybinds.lua --write`。 -->
+<!-- keybinds:begin -->
+| 按键                         | 功能                                                                                      |
+| ---------------------------- | ----------------------------------------------------------------------------------------- |
+| `Super + Return`             | 打开 foot 终端                                                                            |
+| `Super + Space`              | 打开 Rofi 应用启动器                                                                      |
+| `Super + .`                  | 彩色 emoji 选择器（直接输入到焦点窗口；没装 wtype 时复制到剪贴板；QQ 中改为 Ctrl+V 粘贴） |
+| `Super + V`                  | 剪贴板历史（cliphist + rofi）                                                             |
+| `Super + W`                  | 天气弹窗（与点击左上角 Waybar 天气模块相同的 7 天预报）                                   |
+| `Super + N`                  | 切换通知中心（swaync）                                                                    |
+| `Super + Q`                  | 关闭当前焦点窗口                                                                          |
+| `Alt + Tab`                  | Hyprswitch 窗口切换                                                                       |
+| `Super + F`                  | 切换当前焦点窗口全屏                                                                      |
+| `Super + Left/Right/Up/Down` | 向方向键方向切换窗口焦点                                                                  |
+| `Super + R`                  | 缩放模式（方向键调整焦点窗口大小）                                                        |
+| `Super + 1-5`                | 切换工作区                                                                                |
+| `Super + Shift + 1-5`        | 移动窗口到工作区                                                                          |
+| `Super + Escape`             | 退出 Hyprland 会话                                                                        |
+| `Super + L`                  | 电源菜单（关机/重启/锁屏/休眠/注销）                                                      |
+| `Super + F5`                 | 重载 Hyprland + 重启 Waybar                                                               |
+| `Ctrl + Alt + A`             | 区域截图（hyprshot 区域 + 冻结，复制到剪贴板）                                            |
+| `XF86Audio*`                 | 音量加/减/静音 OSD 弹窗（swaync）                                                         |
+| `XF86MonBrightness*`         | 亮度加/减 OSD 弹窗（swaync）                                                              |
+<!-- keybinds:end -->
+
+Waybar 蓝牙图标同样可以点击：点击会解除 rfkill、启动 `bluetooth.service` 并打开适配器，然后打开 `blueman-manager`（服务已在运行时只打开管理器）。
 
 ## 文档
 
@@ -56,6 +63,7 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 ```
 ├── install.sh                 # 部署 / 回滚入口
 ├── AGENTS.md                  # AI 代理指南（部署 runbook + 仓库规矩）
+├── scripts/                   # 仓库工具（快捷键导出/文档生成）
 ├── dotctl/                    # Rust CLI（单个静态 musl 二进制）
 ├── docs/                      # install / architecture / dotctl + zh/ 中文镜像
 ├── packages/                  # pacman / AUR / apt 清单（CI 校验）
