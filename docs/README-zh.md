@@ -4,6 +4,8 @@
 
 我的个人 Arch dotfiles：带 systemd 用户服务管理的 Hyprland 配置，外加 shell 及部分编辑器周边配置。
 
+交互式教程：<https://pjh456.github.io/dotfiles/>（源码在 `tutorial/`）。
+
 ![screenshot](screenshot.png)
 
 ## 快速开始
@@ -64,6 +66,7 @@ Waybar 蓝牙图标同样可以点击：点击会解除 rfkill、启动 `bluetoo
 ├── install.sh                 # 部署 / 回滚入口
 ├── AGENTS.md                  # AI 代理指南（部署 runbook + 仓库规矩）
 ├── scripts/                   # 仓库工具（快捷键导出/文档生成）
+├── tutorial/                  # Vite + React 教程网页（bun，部署到 Pages）
 ├── dotctl/                    # Rust CLI（单个静态 musl 二进制）
 ├── docs/                      # install / architecture / dotctl + zh/ 中文镜像
 ├── packages/                  # pacman / AUR / apt 清单（CI 校验）
@@ -71,5 +74,5 @@ Waybar 蓝牙图标同样可以点击：点击会解除 rfkill、启动 `bluetoo
 ├── etc/                       # $HOME 的 1:1 镜像（install.sh 拷贝就位）
 │   ├── .bashrc / .bash_profile / .zshenv / .zshrc / .gitconfig
 │   └── .config/               # hypr、zsh（模块 + 缩写）、fsh、waybar、rofi、swaync、fcitx5、foot、systemd/user、dotctl（天气）等
-└── .github/workflows/         # shellcheck/JSON/快捷键/安装测试 + dotctl CI/release
+└── .github/workflows/         # shellcheck/JSON/快捷键/安装测试 + dotctl CI/release + 教程 Pages
 ```

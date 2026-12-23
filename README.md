@@ -5,6 +5,8 @@ English | [中文文档](docs/README-zh.md)
 My personal Arch dotfiles: Hyprland setup with systemd user service
 management, plus shell and editor-adjacent configs.
 
+Interactive tutorial: <https://pjh456.github.io/dotfiles/> (source in `tutorial/`).
+
 ![screenshot](docs/screenshot.png)
 
 ## Quick start
@@ -71,6 +73,7 @@ The Waybar Bluetooth icon is clickable too: click to unblock rfkill, start `blue
 ├── install.sh                 # Deploy / restore entrypoint
 ├── AGENTS.md                  # AI agent guide (deploy runbook + repo rules)
 ├── scripts/                   # repo tooling (keybinding export/doc generation)
+├── tutorial/                  # Vite + React tutorial web app (bun, deployed to Pages)
 ├── dotctl/                    # Rust CLI (single static-musl binary)
 ├── docs/                      # install / architecture / dotctl + zh/ Chinese mirror
 ├── packages/                  # pacman / AUR / apt lists (CI-validated)
@@ -78,5 +81,5 @@ The Waybar Bluetooth icon is clickable too: click to unblock rfkill, start `blue
 ├── etc/                       # 1:1 mirror of $HOME (copied into place by install.sh)
 │   ├── .bashrc / .bash_profile / .zshenv / .zshrc / .gitconfig
 │   └── .config/               # hypr, zsh (modules + abbreviations), fsh, waybar, rofi, swaync, fcitx5, foot, systemd/user, dotctl (weather), ...
-└── .github/workflows/         # shellcheck/JSON/keybind/install tests + dotctl CI/release
+└── .github/workflows/         # shellcheck/JSON/keybind/install tests + dotctl CI/release + tutorial Pages
 ```
