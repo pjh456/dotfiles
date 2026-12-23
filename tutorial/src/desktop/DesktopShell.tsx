@@ -9,8 +9,8 @@ import { KeyboardView, useKeyboardViewMode } from "../keyboard";
 import {
   InteractionHud,
   ShortcutCardOverlay,
-} from "../interaction/InteractionUI";
-import { useKeyboardInteraction } from "../interaction/useKeyboardInteraction";
+  useKeyboardInteraction,
+} from "../interaction";
 import { computeStageScale, STAGE_HEIGHT, STAGE_WIDTH } from "./stage";
 
 function useStageScale(): number {
