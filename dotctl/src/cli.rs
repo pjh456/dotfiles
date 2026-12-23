@@ -96,6 +96,16 @@ pub enum Command {
         home: Option<PathBuf>,
     },
 
+    /// Install pinned user-space packages from packages/bundle.toml
+    Sync {
+        #[arg(long, default_value = ".")]
+        repo_root: PathBuf,
+        #[arg(long)]
+        home: Option<PathBuf>,
+        #[arg(long)]
+        dry_run: bool,
+    },
+
     /// Undo a deployment (used by install.sh --restore)
     Restore {
         dir: Option<PathBuf>,

@@ -30,7 +30,13 @@
 | `dotctl doctor` | 检查 hwmon、D-Bus、Hyprland socket 和外部命令 |
 | `dotctl guard --once` | 探测一次 Hyprland 是否活着；不带 `--once` 常驻镜像日志 |
 | `dotctl install --repo-root ~/dotfiles` | 把 `etc/` 部署到 `$HOME`（通常由 `install.sh` 调用） |
+| `dotctl sync [--repo-root DIR] [--home DIR] [--dry-run]` | 按 `packages/bundle.toml` 安装用户态包栈：GitHub release 装入 `~/.local/bin`，pip 包走 `--user`，另装 zinit |
 | `dotctl restore [DIR]` | 回滚一次部署（通常由 `install.sh --restore` 调用） |
+
+`sync` 是幂等的：`<bin> --version` 与 pin 一致就跳过；下载优先用 release 的
+`SHA256SUMS` 校验，没有则尝试资产旁的 `<asset>.sha256`；pip 包走 `--user`；
+zinit 固定在 `~/.local/share/zinit/zinit.git`。`--dry-run` 只打印计划动作，
+不下载也不写文件。
 
 ## 配置自动调用
 

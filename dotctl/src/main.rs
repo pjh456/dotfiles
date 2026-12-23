@@ -13,6 +13,7 @@ mod power_watch;
 mod ppd;
 mod reload;
 mod rofi;
+mod sync;
 mod sysfs;
 mod wallpaper;
 mod waybar;

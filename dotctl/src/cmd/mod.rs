@@ -10,7 +10,8 @@ use crate::cli::{
     BtAction, Cli, Command, MenuKind, OsdTarget, ReloadTarget, WallpaperAction, WatchKind,
 };
 use crate::{
-    bluez, guard, install, menu, mpv, osd, power, power_watch, reload, rofi, wallpaper, weather,
+    bluez, guard, install, menu, mpv, osd, power, power_watch, reload, rofi, sync, wallpaper,
+    weather,
 };
 
 pub fn run(cli: Cli) -> Result<()> {
@@ -70,6 +71,11 @@ pub fn run(cli: Cli) -> Result<()> {
         Command::Install { repo_root, home } => {
             install::install(&repo_root, &home.unwrap_or_else(default_home))
         }
+        Command::Sync {
+            repo_root,
+            home,
+            dry_run,
+        } => sync::sync(&repo_root, &home.unwrap_or_else(default_home), dry_run),
         Command::Restore { dir, home } => install::restore(&home.unwrap_or_else(default_home), dir),
         Command::PruneBackups { keep, home } => {
             let removed = install::prune_backups(&home.unwrap_or_else(default_home), keep)?;
