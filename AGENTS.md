@@ -55,6 +55,10 @@ binary `dotctl`. Human docs: `README.md` (English) and `docs/README-zh.md`
   tables with `lua5.4 scripts/keybinds.lua --write`; CI runs `--check`.
 - Hyprland: `etc/.config/hypr/hyprland.lua` (+ `keys`/`anim`/`notify`
   modules); apply = re-run `install.sh`, reload with `Super + F5`.
+  Look and feel (general/decoration) lives in
+  `etc/.config/hypr/appearance.lua` as pure data.
+- Tutorial export: `lua5.4 scripts/desktop.lua --json [FILE]` emits the
+  desktop bundle (keybindings, appearance, waybar and swaync data/styles).
 - Waybar: `etc/.config/waybar/config` (JSON, no extension) — apply with
   `dotctl reload waybar`. Swaync: `etc/.config/swaync/config.json`.
 - Weather location/label/timezone/TTL: `etc/.config/dotctl/weather.toml`
