@@ -7,37 +7,42 @@
 HISTFILE="$HOME/.zsh_history"
 HISTSIZE=50000
 SAVEHIST=50000
-setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_ALL_DUPS
+setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_ALL_DUPS AUTO_CD CORRECT
 
-# ---- 补全 ----
-autoload -Uz compinit && compinit
-zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'  # 补全大小写不敏感
-
-# ---- 插件：有 zinit 走 zinit snippet（本地文件），没有就裸 source ----
-if [[ -r /usr/share/zinit/zinit.zsh ]]; then
-  source /usr/share/zinit/zinit.zsh
-  zinit snippet /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-  zinit snippet /usr/share/zsh/plugins/zsh-history-substring-search/zsh-history-substring-search.zsh
-  zinit snippet /usr/share/zsh/plugins/zsh-you-should-use/zsh-you-should-use.plugin.zsh
-  autoload -Uz _zinit
-  (( ${+_comps} )) && _comps[zinit]=_zinit
+# ---- zinit + 插件：全从 GitHub 拉，不依赖发行版打包 ----
+ZINIT_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/zinit/zinit.git"
+if [[ -r $ZINIT_HOME/zinit.zsh ]]; then
+  source "$ZINIT_HOME/zinit.zsh"
+  fpath+=("$ZINIT_HOME/completions")  # zinit 自带的 _zinit 补全
+  zinit light zsh-users/zsh-autosuggestions
+  zinit light zsh-users/zsh-history-substring-search
+  zinit light MichaelAquilina/zsh-you-should-use
+  zinit light hlissner/zsh-autopair
+  zinit light diverdale/colored-man-pages-plus
+  zinit light zsh-users/zsh-completions
+  # zsh-completions 的补全文件在 src/ 下，手动挂 fpath
+  for d in "$HOME/.local/share/zinit/plugins"/*zsh-completions*/src(N); do
+    fpath+=("$d")
+  done
+  autoload -Uz compinit && compinit
+  zinit light Aloxaf/fzf-tab          # fzf-tab 要在 compinit 之后
+  zinit light zdharma-continuum/fast-syntax-highlighting  # 高亮器压轴
 else
+  # 回退：发行版包（没跑过 install.sh 或 Debian 无 zinit 时）
   source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-  # Debian 没打包 history-substring-search（RFP #950906），缺了就退回普通 ↑ 历史
   if [[ -r /usr/share/zsh/plugins/zsh-history-substring-search/zsh-history-substring-search.zsh ]]; then
     source /usr/share/zsh/plugins/zsh-history-substring-search/zsh-history-substring-search.zsh
   fi
   if [[ -r /usr/share/zsh/plugins/zsh-you-should-use/zsh-you-should-use.plugin.zsh ]]; then
     source /usr/share/zsh/plugins/zsh-you-should-use/zsh-you-should-use.plugin.zsh
   fi
-fi
-# syntax-highlighting 依赖文件旁边的 highlighters/ 目录，zinit snippet 只拷
-# 单文件会丢目录，所以两个分支都直接 source 系统文件
-if [[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
-  source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+  autoload -Uz compinit && compinit
+  if [[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
+    source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+  fi
 fi
 
-# ↑/↓ 按已输入前缀搜索历史（插件缺失时跳过，bindkey 到不存在的 widget 会在按键时报错）
+# ↑/↓ 按已输入前缀搜索历史（插件缺失时跳过）
 if (( $+functions[history-substring-search-up] )); then
   bindkey '^[[A' history-substring-search-up
   bindkey '^[[B' history-substring-search-down

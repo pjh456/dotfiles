@@ -59,8 +59,9 @@ binary `dotctl`. Human docs: `README.md` (English) and `docs/README-zh.md`
   enabled only when its binary is installed.
 - Packages: lists live in `packages/` (`arch-official`, `arch-aur`,
   `debian`, `debian-manual`); CI validates them against live databases.
-- Shell: `etc/.bashrc` and `etc/.zshrc` (zsh uses a zinit-loaded plugin
-  stack + starship); apply = re-run `install.sh`.
+- Shell: `etc/.bashrc` and `etc/.zshrc`; zsh loads its whole plugin
+  stack from GitHub via zinit (install.sh clones zinit), starship
+  prompt; apply = re-run `install.sh`.
 - New GUI app: follow the Wayland-native policy (see
   `docs/architecture.md`) — `QT_QPA_PLATFORM`, `GDK_BACKEND=wayland`,
   `MOZ_ENABLE_WAYLAND=1`, `ELECTRON_OZONE_PLATFORM_HINT=auto`; XWayland only

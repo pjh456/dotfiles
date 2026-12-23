@@ -23,6 +23,9 @@ By default:
 - generates bash and zsh completion for `dotctl` (`~/.local/share/dotctl/completion.bash`
   and `completion.zsh`, sourced by `.bashrc`/`.zshrc`); other shells:
   `dotctl completion <shell>`;
+- clones zinit into `~/.local/share/zinit/zinit.git` (tarball fallback
+  when git is missing); `.zshrc` loads the whole zsh plugin stack from
+  GitHub through it, so no distro zsh-plugin packages are needed;
 - enables the session services whose binaries are installed (`systemctl --user`);
 - writes the NOPASSWD sudoers rule for on-demand bluetooth (`systemctl`
   start/stop plus `rfkill unblock`) and remembers it, so re-runs don't ask

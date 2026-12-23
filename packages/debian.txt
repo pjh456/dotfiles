@@ -28,8 +28,6 @@ starship
 fzf
 thefuck
 zsh
-zsh-autosuggestions
-zsh-syntax-highlighting
 zoxide
 btop
 fastfetch
