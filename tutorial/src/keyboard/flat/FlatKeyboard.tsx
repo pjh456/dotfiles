@@ -6,15 +6,15 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { flatBoardMetrics, flatKeyRect, resolveKeyIdSet } from "./flatLayout";
-import { HINT_PULSE_PERIOD_SECONDS } from "./hintPulse";
+import { HINT_PULSE_PERIOD_SECONDS } from "../model/hintPulse";
 import {
   BOARD_KEYS,
   KEYBOARD_DECOR,
   type KeyDef,
   type KeyIcon,
-} from "./layout";
-import { KEYBOARD_PALETTE } from "./palette";
-import { normalizeToken } from "./tokens";
+} from "../model/layout";
+import { KEYBOARD_PALETTE } from "../model/palette";
+import { normalizeToken } from "../model/tokens";
 
 export interface FlatKeyboardProps {
   /** Pressed keys by canonical token or physical key id. */

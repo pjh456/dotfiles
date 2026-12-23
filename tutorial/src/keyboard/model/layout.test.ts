@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { bundle } from "../data/bundle";
+import { bundle } from "../../data/bundle";
 import {
   BOARD_COLUMNS,
   BOARD_KEYS,

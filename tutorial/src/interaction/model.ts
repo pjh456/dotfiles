@@ -4,7 +4,7 @@ import type {
   KeyBinding,
   LocalizedText,
 } from "../data/types";
-import { normalizeToken, parseBindingKeys } from "../keyboard/tokens";
+import { normalizeToken, parseBindingKeys } from "../keyboard/model";
 
 export const MODIFIER_TOKENS: ReadonlySet<string> = new Set([
   "SUPER",

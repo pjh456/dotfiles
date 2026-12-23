@@ -16,7 +16,7 @@ import {
   formatBindingTokens,
   type NormalizedBinding,
 } from "./model";
-import type { KeyboardViewMode } from "../keyboard/viewMode";
+import type { KeyboardViewMode } from "../keyboard/view";
 
 function getKeyboardLock(): KeyboardLockLike | undefined {
   if (typeof navigator === "undefined") return undefined;

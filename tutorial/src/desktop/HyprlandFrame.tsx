@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from "react";
-import { KeyboardStage } from "../keyboard/KeyboardStage";
 import type { FrameInsets } from "./waybarModel";
 
 export function HyprlandFrame({
@@ -7,7 +6,7 @@ export function HyprlandFrame({
   children,
 }: {
   insets: FrameInsets;
-  children?: ReactNode;
+  children: ReactNode;
 }) {
   const style: CSSProperties = {
     top: `${insets.top}px`,
@@ -23,7 +22,7 @@ export function HyprlandFrame({
       aria-label="Desktop window area"
     >
       <div className="hypr-frame__surface">
-        {children ?? <KeyboardStage />}
+        {children}
       </div>
     </section>
   );

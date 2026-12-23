@@ -5,7 +5,7 @@ import {
   normalizeToken,
   resolveKeyCode,
   tokenForKeyId,
-} from "../keyboard/tokens";
+} from "../keyboard/model";
 import { computeHints } from "./hints";
 import {
   isModifierToken,

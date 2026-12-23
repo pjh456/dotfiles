@@ -8,8 +8,8 @@ import {
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { KeyboardScene, KEYBOARD_CAMERA } from "./KeyboardScene";
-import { KeyboardPressStore } from "./press";
-import { resolveKeyIds } from "./tokens";
+import { KeyboardPressStore } from "../model/press";
+import { resolveKeyIds } from "../model/tokens";
 
 const NO_HINT_KEYS: ReadonlySet<string> = new Set();
 

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { KEYBOARD_PALETTE } from "./palette";
+import { KEYBOARD_PALETTE } from "../model/palette";
 
 /**
  * Procedural studio-desk textures: a warm neutral radial pool of light with a

@@ -4,8 +4,8 @@ import {
   KEYBOARD_DECOR,
   KEY_GAP,
   type KeyDef,
-} from "./layout";
-import { resolveKeyIds } from "./tokens";
+} from "../model/layout";
+import { resolveKeyIds } from "../model/tokens";
 
 /** Top-down keycap rectangle in key-grid units (origin = key grid top-left). */
 export interface FlatKeyRect {

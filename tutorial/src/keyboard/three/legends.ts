@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { KeyDef, KeyIcon } from "./layout";
-import { KEYBOARD_PALETTE } from "./palette";
+import type { KeyDef, KeyIcon } from "../model/layout";
+import { KEYBOARD_PALETTE } from "../model/palette";
 
 /**
  * Procedural legend textures drawn onto a canvas at load time and cached.

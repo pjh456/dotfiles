@@ -5,8 +5,7 @@ import { buildBarModel, frameInsets } from "./waybarModel";
 import { WaybarBarView } from "./WaybarBar";
 import { HyprlandFrame } from "./HyprlandFrame";
 import { OsdOverlay } from "./OsdOverlay";
-import { KeyboardView } from "../keyboard/KeyboardView";
-import { useKeyboardViewMode } from "../keyboard/useKeyboardViewMode";
+import { KeyboardView, useKeyboardViewMode } from "../keyboard";
 import {
   InteractionHud,
   ShortcutCardOverlay,

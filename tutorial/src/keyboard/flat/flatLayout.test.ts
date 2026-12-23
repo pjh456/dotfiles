@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { BOARD_COLUMNS, BOARD_KEYS, BOARD_ROWS, KEYBOARD_DECOR } from "./layout";
+import { BOARD_COLUMNS, BOARD_KEYS, BOARD_ROWS, KEYBOARD_DECOR } from "../model/layout";
 import {
   flatBoardMetrics,
   flatKeyRect,

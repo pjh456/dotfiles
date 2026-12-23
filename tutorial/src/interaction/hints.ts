@@ -3,7 +3,7 @@ import {
   isModifierToken,
   type BindingModel,
 } from "./model";
-import { normalizeToken } from "../keyboard/tokens";
+import { normalizeToken } from "../keyboard/model";
 
 export interface HintQuery {
   activeSubmap: string | null;

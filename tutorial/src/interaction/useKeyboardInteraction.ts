@@ -7,7 +7,7 @@ import {
 } from "react";
 import { bundle } from "../data/bundle";
 import { useDesktopActions } from "../desktop/DesktopContext";
-import { resolveKeyCode } from "../keyboard/tokens";
+import { resolveKeyCode } from "../keyboard/model";
 import { InteractionController } from "./controller";
 import { applyDesktopEffect, resolveDesktopEffect } from "./effects";
 import { buildBindingModel, submapStatusLabel } from "./model";

@@ -6,8 +6,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { FlatKeyboard } from "./FlatKeyboard";
-import { KeyboardStage } from "./KeyboardStage";
+import { FlatKeyboard } from "../flat/FlatKeyboard";
+import { KeyboardStage } from "../three/KeyboardStage";
 import type { KeyboardViewMode } from "./viewMode";
 
 export const VIEW_TRANSITION_MS = 260;

@@ -4,8 +4,8 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { createKeyboardMaterials } from "./materials";
 import { Board, HintPulse } from "./parts";
-import type { KeyboardPressStore } from "./press";
-import { BOARD_COLUMNS, BOARD_ROWS, KEYBOARD_DECOR } from "./layout";
+import type { KeyboardPressStore } from "../model/press";
+import { BOARD_COLUMNS, BOARD_ROWS, KEYBOARD_DECOR } from "../model/layout";
 
 /**
  * Straight, high top-down camera: x is centred on the board so rows stay

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { KEYBOARD_PALETTE } from "./palette";
+import { KEYBOARD_PALETTE } from "../model/palette";
 import { getContactShadowTexture, getDeskTexture } from "./textures";
 
 export interface KeyboardMaterials {

@@ -22,7 +22,7 @@ import {
   BOARD_ROWS,
   KEYBOARD_DECOR,
   type KeyDef,
-} from "./layout";
+} from "../model/layout";
 import { createLegendMaterial } from "./legends";
 import type { KeyboardMaterials } from "./materials";
 import {
@@ -30,12 +30,12 @@ import {
   HINT_PULSE_MIN_INTENSITY,
   HINT_PULSE_PERIOD_SECONDS,
   HINT_STATIC_INTENSITY,
-} from "./hintPulse";
+} from "../model/hintPulse";
 import {
   PRESS_SPRING_DAMPING,
   PRESS_SPRING_STIFFNESS,
   type KeyboardPressStore,
-} from "./press";
+} from "../model/press";
 
 type HintMaterials = Map<string, THREE.MeshStandardMaterial>;
 

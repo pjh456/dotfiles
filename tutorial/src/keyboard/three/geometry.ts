@@ -8,7 +8,7 @@ import {
   ROW_SCULPT_HEIGHT,
   ROW_SCULPT_TOP_SHIFT,
   type KeyDef,
-} from "./layout";
+} from "../model/layout";
 
 export const KEYCAP_BEVEL = 0.035;
 export const KEYCAP_TAPER = 0.06;
