@@ -8,7 +8,7 @@ export interface BindingAction {
   cmd?: string;
   path?: string;
   name?: string;
-  args?: Record<string, unknown>;
+  args?: Record<string, unknown> | string;
   [key: string]: unknown;
 }
 

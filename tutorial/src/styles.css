@@ -174,8 +174,200 @@ button {
   }
 }
 
+.interaction-hud {
+  position: absolute;
+  left: 24px;
+  bottom: 52px;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: calc(100% - 48px);
+  pointer-events: none;
+}
+
+.interaction-submap {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--desktop-accent) 42%, transparent);
+  background: color-mix(in srgb, var(--desktop-accent) 14%, var(--desktop-window-surface));
+  color: var(--desktop-accent);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.interaction-strip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 7px 11px 7px 13px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--desktop-text) 12%, transparent);
+  background: color-mix(in srgb, var(--desktop-window-surface) 84%, transparent);
+  color: color-mix(in srgb, var(--desktop-text) 76%, transparent);
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+
+.interaction-strip__hint {
+  white-space: nowrap;
+}
+
+
+
+
+
+
+
+.shortcut-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 32px;
+  pointer-events: auto;
+}
+
+.shortcut-card {
+  width: min(620px, 100%);
+  padding: 24px 28px 20px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--desktop-accent) 44%, transparent);
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--desktop-accent) 10%, transparent),
+      transparent 42%
+    ),
+    color-mix(in srgb, var(--desktop-window-surface) 90%, var(--desktop-base));
+  color: var(--desktop-text);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.46),
+    0 0 0 1px color-mix(in srgb, var(--desktop-accent-alt) 18%, transparent) inset;
+  backdrop-filter: blur(18px) saturate(1.1);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  animation: shortcut-card-in 180ms ease-out;
+}
+
+@keyframes shortcut-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.shortcut-card__keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.shortcut-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--desktop-accent) 42%, transparent);
+  background: color-mix(in srgb, var(--desktop-accent) 15%, transparent);
+  color: var(--desktop-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--desktop-base) 55%, transparent);
+}
+
+.shortcut-card__eyebrow {
+  color: var(--desktop-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.shortcut-card__title {
+  margin: 6px 0 0;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+}
+
+.shortcut-card__desc {
+  margin: 10px 0 0;
+  color: color-mix(in srgb, var(--desktop-text) 82%, transparent);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.shortcut-card__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+.shortcut-card__ok {
+  min-width: 92px;
+  padding: 8px 22px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(
+    135deg,
+    var(--desktop-accent),
+    var(--desktop-accent-alt)
+  );
+  color: var(--desktop-base);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--desktop-accent) 26%, transparent);
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+.shortcut-card__ok:hover {
+  filter: brightness(1.06);
+}
+
+.shortcut-card__ok:active {
+  transform: translateY(1px);
+}
+
+.shortcut-card__ok:focus-visible {
+  outline: 2px solid var(--desktop-text);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .osd-host {
     animation: none;
+  }
+
+  .shortcut-card {
+    animation: none;
+  }
+
+  .shortcut-card__ok {
+    transition: none;
   }
 }

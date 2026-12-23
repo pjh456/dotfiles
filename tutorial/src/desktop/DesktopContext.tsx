@@ -36,6 +36,7 @@ export interface DesktopContextValue {
 }
 
 const DesktopContext = createContext<DesktopContextValue | null>(null);
+const DesktopActionsContext = createContext<DesktopActions | null>(null);
 
 interface ProviderArgs {
   workspaceIds: number[];
@@ -102,7 +103,11 @@ export function DesktopProvider({
 
   const value = useMemo(() => ({ state, actions }), [state, actions]);
   return (
-    <DesktopContext.Provider value={value}>{children}</DesktopContext.Provider>
+    <DesktopContext.Provider value={value}>
+      <DesktopActionsContext.Provider value={actions}>
+        {children}
+      </DesktopActionsContext.Provider>
+    </DesktopContext.Provider>
   );
 }
 
@@ -115,5 +120,9 @@ export function useDesktop(): DesktopContextValue {
 }
 
 export function useDesktopActions(): DesktopActions {
-  return useDesktop().actions;
+  const actions = useContext(DesktopActionsContext);
+  if (!actions) {
+    throw new Error("useDesktopActions must be used inside DesktopProvider");
+  }
+  return actions;
 }

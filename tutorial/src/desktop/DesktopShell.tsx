@@ -5,6 +5,12 @@ import { buildBarModel, frameInsets } from "./waybarModel";
 import { WaybarBarView } from "./WaybarBar";
 import { HyprlandFrame } from "./HyprlandFrame";
 import { OsdOverlay } from "./OsdOverlay";
+import { KeyboardStage } from "../keyboard/KeyboardStage";
+import {
+  InteractionHud,
+  ShortcutCardOverlay,
+} from "../interaction/InteractionUI";
+import { useKeyboardInteraction } from "../interaction/useKeyboardInteraction";
 import { computeStageScale, STAGE_HEIGHT, STAGE_WIDTH } from "./stage";
 
 function useStageScale(): number {
@@ -38,6 +44,7 @@ export function DesktopShell() {
     () => frameInsets(bundle.waybar.config, bundle.appearance.general.gaps_out),
     [],
   );
+  const interaction = useKeyboardInteraction();
 
   const stageStyle = {
     "--stage-scale": String(scale),
@@ -49,11 +56,24 @@ export function DesktopShell() {
     <div className="desktop" style={vars as CSSProperties}>
       <div className="desktop__viewport">
         <div className="desktop__stage" style={stageStyle}>
-          <HyprlandFrame insets={insets} />
+          <HyprlandFrame insets={insets}>
+            <KeyboardStage
+              pressedTokens={interaction.pressedTokens}
+              hintTokens={interaction.hintTokens}
+              hintColor={interaction.hintColor}
+              onKeyPointerDown={interaction.onKeyPointerDown}
+              onKeyPointerUp={interaction.onKeyPointerUp}
+            />
+          </HyprlandFrame>
           {barModels.map((model) => (
             <WaybarBarView key={model.name} model={model} />
           ))}
           <OsdOverlay />
+          <InteractionHud submapHint={interaction.submapHint} />
+          <ShortcutCardOverlay
+            binding={interaction.overlay}
+            onClose={interaction.closeOverlay}
+          />
         </div>
       </div>
     </div>
