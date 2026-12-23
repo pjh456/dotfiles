@@ -25,6 +25,9 @@ jobs:
       - name: Install musl toolchain
         run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
 
+      - name: Test
+        run: cargo test --locked --manifest-path dotctl/Cargo.toml
+
       - name: Build release asset
         run: |
           set -euo pipefail

@@ -5,12 +5,16 @@ on:
     paths:
       - "dotctl/**"
       - "install.sh"
+      - "packages/bundle.toml"
+      - "etc/.config/dotctl/weather.toml"
       - ".github/workflows/dotctl-ci.yml"
       - ".github/workflows/release.yml"
   pull_request:
     paths:
       - "dotctl/**"
       - "install.sh"
+      - "packages/bundle.toml"
+      - "etc/.config/dotctl/weather.toml"
       - ".github/workflows/dotctl-ci.yml"
       - ".github/workflows/release.yml"
 
@@ -55,7 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           home=$(mktemp -d)
-          HOME="$home" bash install.sh --no-systemd --no-sudo --with-cli --cli-from-source
+          HOME="$home" bash install.sh --no-systemd --no-sudo --with-cli --cli-from-source --no-sync
           "$home/.local/bin/dotctl" --version
           HOME="$home" bash install.sh --restore
           test ! -e "$home/.local/bin/dotctl"

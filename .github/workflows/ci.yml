@@ -12,18 +12,27 @@ jobs:
       - name: Install shellcheck
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq shellcheck
+          sudo apt-get install -y -qq shellcheck zsh
       - name: Check shell scripts
-        run: shellcheck -S warning install.sh etc/.config/hypr/scripts/init.sh
+        run: |
+          shellcheck -S warning install.sh etc/.config/hypr/scripts/init.sh etc/.local/bin/o
+          bash -n etc/.bashrc etc/.bash_profile
+          zsh -n etc/.zshrc
 
   json:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Validate JSON configs
+      - name: Validate JSON/TOML configs
         run: |
           python3 -m json.tool etc/.config/waybar/config > /dev/null
           python3 -m json.tool etc/.config/swaync/config.json > /dev/null
+          python3 - <<'PY'
+          import tomllib
+          for path in ["packages/bundle.toml", "etc/.config/dotctl/weather.toml"]:
+              with open(path, "rb") as f:
+                  tomllib.load(f)
+          PY
 
   arch-install:
     runs-on: ubuntu-latest
