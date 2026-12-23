@@ -123,6 +123,7 @@ export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>
           shadows
           dpr={[1, 2]}
           frameloop="demand"
+          resize={{ offsetSize: true }}
           gl={{
             antialias: true,
             alpha: false,
