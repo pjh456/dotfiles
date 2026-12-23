@@ -1,36 +1,11 @@
-import {
-  Component,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import { FlatKeyboard } from "../flat/FlatKeyboard";
-import { KeyboardStage } from "../three/KeyboardStage";
+import { FlatKeyboard } from "../flat";
+import { KeyboardStage } from "../three";
+import { ThreeErrorBoundary } from "./ThreeErrorBoundary";
+import { deriveViewLayers } from "./transition";
+import { useKeyboardViewTransition } from "./useKeyboardViewTransition";
 import type { KeyboardViewMode } from "./viewMode";
 
-export const VIEW_TRANSITION_MS = 260;
-const THREE_READY_TIMEOUT_MS = 3000;
-
-class ThreeErrorBoundary extends Component<
-  { onError: () => void; children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  componentDidCatch() {
-    this.props.onError();
-  }
-
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
+export { VIEW_TRANSITION_MS } from "./transition";
 
 export interface KeyboardViewProps {
   /** Target mode owned by DesktopShell; a WebGL failure requests flat mode. */
@@ -59,130 +34,13 @@ export function KeyboardView({
   onKeyPointerUp,
   onRenderFailure,
 }: KeyboardViewProps) {
-  const [view, setView] = useState<KeyboardViewMode>(mode);
-  const [previous, setPrevious] = useState<KeyboardViewMode | null>(null);
-  const [pending3d, setPending3d] = useState(false);
-  const transitionTimer = useRef<number | null>(null);
-  const failureRef = useRef(onRenderFailure);
-  failureRef.current = onRenderFailure;
-  const modeRef = useRef(mode);
-  modeRef.current = mode;
-  const pending3dRef = useRef(pending3d);
-  pending3dRef.current = pending3d;
-  const viewRef = useRef(view);
-  viewRef.current = view;
-  const previousRef = useRef(previous);
-  previousRef.current = previous;
-
-  const clearTransitionTimer = useCallback(() => {
-    if (transitionTimer.current !== null) {
-      window.clearTimeout(transitionTimer.current);
-      transitionTimer.current = null;
-    }
-  }, []);
-
-  const startExitTimer = useCallback(() => {
-    clearTransitionTimer();
-    transitionTimer.current = window.setTimeout(() => {
-      transitionTimer.current = null;
-      setPrevious(null);
-    }, VIEW_TRANSITION_MS);
-  }, [clearTransitionTimer]);
-
-  useEffect(() => clearTransitionTimer, [clearTransitionTimer]);
-
-  // Reconcile the requested mode with the layers currently on screen.
-  useEffect(() => {
-    if (pending3d) {
-      if (mode === "flat") setPending3d(false);
-      return;
-    }
-    if (mode === view) return;
-    if (mode === "3d") {
-      if (previous === "3d") {
-        // Reverse an in-flight 3d -> flat transition without remounting.
-        clearTransitionTimer();
-        setView("3d");
-        setPrevious("flat");
-        startExitTimer();
-        return;
-      }
-      setPending3d(true);
-      return;
-    }
-    // Requested flat while 3d is active.
-    if (previous === "flat") {
-      clearTransitionTimer();
-      setView("flat");
-      setPrevious("3d");
-      startExitTimer();
-      return;
-    }
-    setView("flat");
-    setPrevious("3d");
-    startExitTimer();
-  }, [
-    mode,
-    view,
-    previous,
-    pending3d,
-    clearTransitionTimer,
-    startExitTimer,
-  ]);
-
-  // Guard against a WebGL context that never becomes ready.
-  useEffect(() => {
-    if (!pending3d || mode !== "3d") return;
-    const timer = window.setTimeout(() => {
-      if (!pending3dRef.current || modeRef.current !== "3d") return;
-      failureRef.current();
-    }, THREE_READY_TIMEOUT_MS);
-    return () => window.clearTimeout(timer);
-  }, [pending3d, mode]);
-
-  const handleThreeReady = useCallback(() => {
-    if (
-      !pending3dRef.current ||
-      modeRef.current !== "3d" ||
-      viewRef.current === "3d"
-    ) {
-      return;
-    }
-    setPending3d(false);
-    setView("3d");
-    setPrevious("flat");
-    startExitTimer();
-  }, [startExitTimer]);
-
-  const handleThreeError = useCallback(() => {
-    // Ignore teardown errors from a 3D layer that is already being unmounted.
-    if (modeRef.current !== "3d") return;
-    failureRef.current();
-  }, []);
-
-  const handleContextLost = useCallback(() => {
-    if (modeRef.current !== "3d") return;
-    failureRef.current();
-  }, []);
-
-  const show3d = pending3d || view === "3d" || previous === "3d";
-  const showFlat = view === "flat" || previous === "flat";
-  const threePhase = pending3d
-    ? "is-pending"
-    : view === "3d"
-      ? previous
-        ? "is-entering"
-        : "is-steady"
-      : "is-exiting";
-  const flatPhase =
-    view === "flat"
-      ? previous
-        ? "is-entering"
-        : "is-steady"
-      : "is-exiting";
+  const { state, handleThreeReady, handleThreeError, handleContextLost } =
+    useKeyboardViewTransition(mode, onRenderFailure);
+  const { show3d, showFlat, threePhase, flatPhase } =
+    deriveViewLayers(state);
 
   return (
-    <div className="keyboard-view" data-view-mode={view}>
+    <div className="keyboard-view" data-view-mode={state.view}>
       {show3d ? (
         <div
           className={`keyboard-layer keyboard-layer--3d ${threePhase}`}
