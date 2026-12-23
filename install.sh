@@ -26,6 +26,7 @@ with_packages=0
 with_restore=0
 with_prune=0
 with_cli=1
+with_sync=1
 packages_only=0
 cli_from_source=0
 restore_dir=
@@ -52,10 +53,11 @@ Options:
   --cli-from-source   build dotctl locally instead of downloading the release
   --no-cli            do not install/update dotctl (use an existing binary
                       or DOTCTL_BIN)
+  --no-sync           skip the pinned user stack (zinit, GitHub releases, pip)
   --packages-only     stop after the --packages step (used by CI)
   --no-systemd        skip daemon-reload / service enabling
   --no-sudo           skip the system-level tweaks (bluetooth sudoers rule,
-                      acpid media-key patch)
+                      backlight udev rule, TLP profile policy, acpid patch)
   --no-<pkg>          do not install package <pkg> (requires --packages; the
                       name must exist in the detected distro's package lists)
   -h, --help          show this help
@@ -81,6 +83,7 @@ while [ $# -gt 0 ]; do
     --with-cli) with_cli=1; shift ;;
     --cli-from-source) with_cli=1; cli_from_source=1; shift ;;
     --no-cli) with_cli=0; shift ;;
+    --no-sync) with_sync=0; shift ;;
     --packages-only) packages_only=1; shift ;;
     --no-systemd) with_systemd=0; shift ;;
     --no-sudo) with_sudo=0; shift ;;
@@ -99,6 +102,16 @@ if [ "${#NO_PKGS[@]}" -gt 0 ] && [ "$with_packages" -eq 0 ]; then
 fi
 
 [ -d "$ETC" ] || { echo "error: $ETC not found (run from a clone of this repo)" >&2; exit 1; }
+TARGET_USER="${SUDO_USER:-$(id -un)}"
+
+# A fake or overridden HOME (tests/CI) must never drive the real user bus.
+if [ "$with_systemd" -eq 1 ] && command -v systemctl >/dev/null 2>&1; then
+  login_home="$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6 || true)"
+  if [ -n "$login_home" ] && [ "$HOME" != "$login_home" ]; then
+    echo "note: HOME ($HOME) differs from login home ($login_home); skipping systemd --user changes"
+    with_systemd=0
+  fi
+fi
 
 # --- 0b. optional: install the dotctl CLI ----------------------------------
 install_dotctl() {
@@ -133,8 +146,8 @@ install_dotctl() {
     build_from_source || return 1
   else
     tmp=$(mktemp -d)
-    if curl -fsSL "$base/$asset" -o "$tmp/$asset" 2>/dev/null &&
-      curl -fsSL "$base/SHA256SUMS" -o "$tmp/SHA256SUMS" 2>/dev/null; then
+    if curl -fsSL --connect-timeout 15 --max-time 300 --retry 2 "$base/$asset" -o "$tmp/$asset" 2>/dev/null &&
+      curl -fsSL --connect-timeout 15 --max-time 60 --retry 2 "$base/SHA256SUMS" -o "$tmp/SHA256SUMS" 2>/dev/null; then
       if ! (cd "$tmp" && grep -F "  $asset" SHA256SUMS | sha256sum -c - >/dev/null); then
         rm -rf "$tmp"
         echo "error: dotctl checksum verification failed" >&2
@@ -173,6 +186,18 @@ ensure_dotctl() {
   fi
 }
 
+write_sudoers_rule() {
+  local rule="$1" content="$2" tmp
+  tmp="${rule}.tmp.$$"
+  if ! printf '%s\n' "$content" | sudo tee "$tmp" >/dev/null 2>&1 ||
+    ! sudo chmod 0440 "$tmp" ||
+    ! sudo visudo -c -f "$tmp" >/dev/null 2>&1 ||
+    ! sudo mv -f "$tmp" "$rule"; then
+    sudo rm -f "$tmp" 2>/dev/null || true
+    return 1
+  fi
+}
+
 ensure_dotctl_available() {
   if [ -n "${DOTCTL_BIN:-}" ] && [ -x "$DOTCTL_BIN" ]; then
     DOTCTL="$DOTCTL_BIN"
@@ -188,7 +213,8 @@ if [ "$with_restore" -eq 1 ]; then
   ensure_dotctl_available
 
   if [ "$with_systemd" -eq 1 ] && command -v systemctl >/dev/null 2>&1; then
-    for unit in power-profile hyprland-guard mpv-profile-watch; do
+    for s in "${SERVICES[@]}"; do
+      unit="${s%%:*}"
       if systemctl --user disable --now "$unit.service" >/dev/null 2>&1; then
         echo "disabled $unit.service"
       fi
@@ -201,11 +227,11 @@ if [ "$with_restore" -eq 1 ]; then
     "$DOTCTL" restore
   fi
 
-  # drop the generated bash completion (regenerated on the next deploy)
-  rm -f "$HOME/.local/share/dotctl/completion.bash"
+  # drop generated completions (regenerated on the next deploy)
+  rm -f "$HOME/.local/share/dotctl/completion.bash" "$HOME/.local/share/dotctl/completion.zsh"
   rmdir "$HOME/.local/share/dotctl" 2>/dev/null || true
 
-  echo "note: the sudoers rule and the acpid media-key patch are not rolled back"
+  echo "note: the sudoers rule, backlight udev rule, TLP profile and acpid patch are not rolled back"
   exit 0
 fi
 
@@ -386,14 +412,11 @@ done
 
 # --- 1c. pinned user stack via dotctl sync ----------------------------------
 # zinit, the pinned GitHub releases and the pip packages all belong to
-# `dotctl sync`; re-resolve so --no-cli without any binary degrades to a
-# note instead of an error.
-DOTCTL=""
-ensure_dotctl_available
-if [ -n "$DOTCTL" ]; then
+# `dotctl sync`; --no-sync skips it (offline installs and fake-HOME tests).
+if [ "$with_sync" -eq 1 ]; then
   "$DOTCTL" sync --repo-root "$REPO_ROOT"
 else
-  echo "note: dotctl unavailable; skipped zinit/release/pip sync"
+  echo "skipped pinned user stack sync (--no-sync)"
 fi
 
 # --- 2. systemd user services ---------------------------------------------
@@ -426,7 +449,7 @@ fi
 if [ "$with_sudo" -eq 1 ]; then
   rule="/etc/sudoers.d/bluetooth-ondemand"
   marker="$HOME/.dotfiles-sudoers-bluetooth"
-  line="$USER ALL=(ALL) NOPASSWD: /usr/bin/systemctl start bluetooth.service, /usr/bin/systemctl stop bluetooth.service, /usr/bin/rfkill unblock bluetooth"
+  line="$(sed "s|@USER@|$TARGET_USER|g" "$REPO_ROOT/system/bluetooth-ondemand.sudoers")"
   rule_state=unknown
   if sudo -n true 2>/dev/null; then
     if sudo -n test -e "$rule"; then
@@ -443,13 +466,11 @@ if [ "$with_sudo" -eq 1 ]; then
       if sudo -n grep -qF '/usr/bin/rfkill unblock bluetooth' "$rule" 2>/dev/null; then
         printf 'verified %s\n' "$(date -Is)" >"$marker"
         echo "sudoers rule present: $rule"
-      elif echo "$line" | sudo -n tee "$rule" >/dev/null; then
-        sudo -n chmod 440 "$rule"
-        sudo -n visudo -c -f "$rule" >/dev/null
+      elif write_sudoers_rule "$rule" "$line"; then
         printf 'updated %s\n' "$(date -Is)" >"$marker"
         echo "updated sudoers rule (added rfkill unblock): $rule"
       else
-        echo "warning: sudoers rule is missing rfkill access; run 'sudo -v' and re-run install.sh" >&2
+        echo "warning: sudoers rule is missing rfkill access or failed validation; run 'sudo -v' and re-run install.sh" >&2
       fi
       ;;
     assumed)
@@ -457,13 +478,11 @@ if [ "$with_sudo" -eq 1 ]; then
       ;;
     *)
       if command -v sudo >/dev/null 2>&1; then
-        if echo "$line" | sudo tee "$rule" >/dev/null; then
-          sudo chmod 440 "$rule"
-          sudo visudo -c -f "$rule" >/dev/null
+        if write_sudoers_rule "$rule" "$line"; then
           printf 'installed %s\n' "$(date -Is)" >"$marker"
           echo "installed sudoers rule: $rule"
         else
-          echo "warning: could not install sudoers rule (sudo failed?)" >&2
+          echo "warning: could not install or validate sudoers rule (sudo failed?)" >&2
         fi
       else
         echo "note: sudo not available, skipped sudoers rule"
@@ -478,11 +497,7 @@ fi
 # added to video as well (a new login may be needed on other machines).
 if [ "$with_sudo" -eq 1 ]; then
   bl_rule=/etc/udev/rules.d/90-backlight.rules
-  bl_rules=$(cat <<'EOF'
-ACTION=="add", SUBSYSTEM=="backlight", RUN+="/bin/chgrp video /sys/class/backlight/%k/brightness", RUN+="/bin/chmod g+w /sys/class/backlight/%k/brightness"
-ACTION=="change", SUBSYSTEM=="backlight", RUN+="/bin/chgrp video /sys/class/backlight/%k/brightness", RUN+="/bin/chmod g+w /sys/class/backlight/%k/brightness"
-EOF
-)
+  bl_rules="$(<"$REPO_ROOT/system/90-backlight.rules")"
   if sudo -n true 2>/dev/null || sudo -v; then
     current="$(sudo -n cat "$bl_rule" 2>/dev/null || true)"
     if [ "$current" != "$bl_rules" ]; then
@@ -495,14 +510,15 @@ EOF
       echo "backlight udev rule present: $bl_rule"
     fi
 
-    if ! id -nG "$USER" | tr ' ' '\n' | grep -qx video; then
-      if sudo -n usermod -aG video "$USER"; then
-        echo "added $USER to the video group (log out and back in to apply)"
+    if ! id -nG "$TARGET_USER" | tr ' ' '\n' | grep -qx video; then
+      if sudo -n usermod -aG video "$TARGET_USER"; then
+        echo "added $TARGET_USER to the video group (log out and back in to apply)"
       else
-        echo "warning: could not add $USER to the video group" >&2
+        echo "warning: could not add $TARGET_USER to the video group" >&2
       fi
     fi
 
+    sudo -n udevadm control --reload-rules 2>/dev/null || true
     sudo -n udevadm trigger --subsystem-match=backlight --action=change 2>/dev/null || true
   else
     echo "note: run 'sudo -v' first to install the backlight udev rule" >&2
@@ -519,51 +535,7 @@ fi
 # low-power, so it is not usable as a tier lever.
 if [ "$with_sudo" -eq 1 ] && command -v tlp-stat >/dev/null 2>&1 && [ -d /etc/tlp.d ]; then
   tlp_rule=/etc/tlp.d/90-dotfiles-profile.conf
-  tlp_conf=$(cat <<'EOF'
-TLP_AUTO_SWITCH=1
-TLP_PROFILE_AC=PRF
-TLP_PROFILE_BAT=SAV
-
-# Keep the EC profile at balanced; see the comment in install.sh.
-PLATFORM_PROFILE_ON_PRF=balanced
-PLATFORM_PROFILE_ON_BAL=balanced
-PLATFORM_PROFILE_ON_SAV=balanced
-
-# PRF: on AC
-CPU_SCALING_GOVERNOR_ON_PRF=performance
-CPU_ENERGY_PERF_POLICY_ON_PRF=performance
-CPU_MIN_PERF_ON_PRF=20
-CPU_MAX_PERF_ON_PRF=100
-CPU_BOOST_ON_PRF=1
-CPU_HWP_DYN_BOOST_ON_PRF=1
-WIFI_PWR_ON_PRF=off
-SOUND_POWER_SAVE_ON_PRF=0
-
-# BAL: manual middle tier
-CPU_SCALING_GOVERNOR_ON_BAL=powersave
-CPU_ENERGY_PERF_POLICY_ON_BAL=power
-CPU_MAX_PERF_ON_BAL=60
-CPU_BOOST_ON_BAL=0
-CPU_HWP_DYN_BOOST_ON_BAL=0
-SATA_LINKPWR_ON_BAL=min_power
-PCIE_ASPM_ON_BAL=powersupersave
-INTEL_GPU_POWER_PROFILE_ON_BAL=power_saving
-WIFI_PWR_ON_BAL=on
-SOUND_POWER_SAVE_ON_BAL=10
-
-# SAV: on battery
-CPU_SCALING_GOVERNOR_ON_SAV=powersave
-CPU_ENERGY_PERF_POLICY_ON_SAV=power
-CPU_MAX_PERF_ON_SAV=40
-CPU_BOOST_ON_SAV=0
-CPU_HWP_DYN_BOOST_ON_SAV=0
-SATA_LINKPWR_ON_SAV=min_power
-PCIE_ASPM_ON_SAV=powersupersave
-INTEL_GPU_POWER_PROFILE_ON_SAV=power_saving
-WIFI_PWR_ON_SAV=on
-SOUND_POWER_SAVE_ON_SAV=30
-EOF
-)
+  tlp_conf="$(<"$REPO_ROOT/system/90-dotfiles-profile.conf")"
   if sudo -n true 2>/dev/null || sudo -v; then
     current="$(sudo -n cat "$tlp_rule" 2>/dev/null || true)"
     if [ "$current" != "$tlp_conf" ]; then

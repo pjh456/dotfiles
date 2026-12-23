@@ -23,20 +23,22 @@ By default:
 - generates bash and zsh completion for `dotctl` (`~/.local/share/dotctl/completion.bash`
   and `completion.zsh`, sourced by `.bashrc`/`.zshrc`); other shells:
   `dotctl completion <shell>`;
-- runs `dotctl sync`, which installs the pinned user-space stack from
+- `dotctl sync`, which installs the pinned user-space stack from
   `packages/bundle.toml`: GitHub releases into `~/.local/bin`, pip
   packages with `--user`, and zinit into `~/.local/share/zinit/zinit.git`
-  (tarball fallback when git is missing); `.zshrc` loads the whole zsh
-  plugin stack from GitHub through zinit, so no distro zsh-plugin
-  packages are needed;
+  (tarball fallback when git is missing; `--no-sync` skips this step);
+  `.zshrc` loads the whole zsh plugin stack from GitHub through zinit, so
+  no distro zsh-plugin packages are needed;
 - enables the session services whose binaries are installed (`systemctl --user`);
 - writes the NOPASSWD sudoers rule for on-demand bluetooth (`systemctl`
   start/stop plus `rfkill unblock`) and remembers it, so re-runs don't ask
-  for a password;
+  for a password (template: `system/bluetooth-ondemand.sudoers`);
 - installs a udev rule giving the `video` group write access to
-  `/sys/class/backlight/*/brightness`, so `brightnessctl` works without sudo
-  (the user is added to `video` if needed; a new login may be required);
-- writes `/etc/tlp.d/90-dotfiles-profile.conf` with the full three-tier power
+  `/sys/class/backlight/*/brightness` (`system/90-backlight.rules`), so
+  `brightnessctl` works without sudo (the user is added to `video` if
+  needed; a new login may be required);
+- writes `/etc/tlp.d/90-dotfiles-profile.conf` (`system/90-dotfiles-profile.conf`)
+  with the full three-tier power
   policy: `PRF` on AC, `BAL` as the manual middle tier, `SAV` on battery
   (governor/EPP/`max_perf`/boost, ASPM, GPU, Wi-Fi and sound power saving),
   using the modern `_ON_PRF`/`_ON_BAL`/`_ON_SAV` keys instead of the legacy
@@ -55,11 +57,12 @@ By default:
 |---|---|
 | `--packages` | Also install the required packages — official repos via `pacman` (Arch) or `apt` (Debian), AUR via your `yay`/`paru`/`buttercup` if one is present; on Debian the manual-build packages are printed instead. Lists live in [`packages/`](../packages/), validated by CI against the live databases. |
 | `--no-<pkg>` | With `--packages`: do not install package `<pkg>`. The name must exist in the detected distro's package lists — unknown names are rejected. |
-| `--restore [DIR]` | Undo a deployment: remove the deployed files (tracked in `~/.dotfiles-deployed`) and restore the backed-up originals from `DIR` (default: newest `~/.dotfiles-backup-*`). Systemd enabling, the sudoers rule and the acpid patch are not rolled back. |
+| `--restore [DIR]` | Undo a deployment: disable/stop the session services, remove the deployed files (tracked in `~/.dotfiles-deployed`), drop generated completions, and restore the backed-up originals from `DIR` (default: newest `~/.dotfiles-backup-*`). The sudoers rule, backlight udev rule, TLP profile and acpid patch are not rolled back. |
 | `--prune-backups [N]` | Delete old `~/.dotfiles-backup-*` dirs, keeping the newest `N` (default 5). Deploys prune automatically; use this to clean up without redeploying. |
 | `--with-cli` | Install/update `dotctl` (default). Downloads the pinned `dotctl-v<version>` release and verifies `SHA256SUMS`; falls back to `cargo build` if needed. |
 | `--cli-from-source` | Build `dotctl` locally instead of downloading the release. |
 | `--no-cli` | Do not install/update `dotctl`; use an existing binary or `DOTCTL_BIN` (the installer itself needs one). |
+| `--no-sync` | Skip `dotctl sync` (pinned GitHub releases, pip packages, zinit); useful offline and in fake-HOME tests. |
 | `--no-systemd` | Skip `daemon-reload` and enabling the session services. |
 | `--no-sudo` | Skip the system-level tweaks: the bluetooth sudoers rule, the backlight udev rule, the TLP profile policy and the acpid media-key patch. |
 | `-h`, `--help` | Show usage. |
@@ -152,9 +155,10 @@ poll. `dotctl doctor` prints the config path and whether it is present.
 ~/dotfiles/install.sh --restore <dir>      # or a specific ~/.dotfiles-backup-*/
 ```
 
-Removes the deployed files (tracked in `~/.dotfiles-deployed`) and
-restores the backed-up originals. Not rolled back: systemd service
-enabling, the sudoers rule.
+Disables and stops the session services, removes the deployed files
+(tracked in `~/.dotfiles-deployed`), drops generated completions, and
+restores the backed-up originals. Not rolled back: the sudoers rule,
+the backlight udev rule, the TLP profile and the acpid patch.
 
 Backup dirs accumulate with every conflicting deploy; each deploy keeps
 only the newest 5. To clean up without redeploying:

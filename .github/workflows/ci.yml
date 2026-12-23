@@ -94,27 +94,30 @@ jobs:
           home=$(mktemp -d)
           mkdir -p "$home/.config/hypr"
           echo "old" > "$home/.config/hypr/hyprland.lua"
-          HOME="$home" bash install.sh --no-systemd --no-sudo --no-cli
+          HOME="$home" bash install.sh --no-systemd --no-sudo --no-cli --no-sync
           # deployed as a regular copy with repo content, original backed up
           [ -f "$home/.config/hypr/hyprland.lua" ] && [ ! -L "$home/.config/hypr/hyprland.lua" ]
           diff "$home/.config/hypr/hyprland.lua" "$GITHUB_WORKSPACE/etc/.config/hypr/hyprland.lua"
+          diff "$home/.config/dotctl/weather.toml" "$GITHUB_WORKSPACE/etc/.config/dotctl/weather.toml"
           [ -n "$(ls -d "$home"/.dotfiles-backup-*)" ]
           grep -q old "$home"/.dotfiles-backup-*//.config/hypr/hyprland.lua
-          # bash completion generated for the shell
+          # bash/zsh completion generated for the shells
           grep -q "complete -F _dotctl" "$home/.local/share/dotctl/completion.bash"
+          [ -s "$home/.local/share/dotctl/completion.zsh" ]
           # idempotent: second run must not create another backup dir
-          HOME="$home" bash install.sh --no-systemd --no-sudo --no-cli
+          HOME="$home" bash install.sh --no-systemd --no-sudo --no-cli --no-sync
           [ "$(ls -d "$home"/.dotfiles-backup-* | wc -l)" -eq 1 ]
           # backup pruning: stale ~/.dotfiles-backup-* dirs are dropped automatically
           for i in 0 1 2 3 4 5; do mkdir -p "$home/.dotfiles-backup-20200101-00000$i"; done
-          HOME="$home" bash install.sh --no-systemd --no-sudo --no-cli
+          HOME="$home" bash install.sh --no-systemd --no-sudo --no-cli --no-sync
           [ "$(ls -d "$home"/.dotfiles-backup-* | wc -l)" -eq 5 ]
           [ ! -e "$home/.dotfiles-backup-20200101-000000" ]
           # manual prune honours an explicit keep count
           HOME="$home" bash install.sh --no-systemd --no-sudo --no-cli --prune-backups 2
           [ "$(ls -d "$home"/.dotfiles-backup-* | wc -l)" -eq 2 ]
           # restore brings the original back and removes deployed files
-          HOME="$home" bash install.sh --restore
+          HOME="$home" bash install.sh --restore --no-systemd
           [ "$(cat "$home/.config/hypr/hyprland.lua")" = "old" ]
           [ ! -e "$home/.bashrc" ]
           [ ! -e "$home/.local/share/dotctl/completion.bash" ]
+          [ ! -e "$home/.local/share/dotctl/completion.zsh" ]

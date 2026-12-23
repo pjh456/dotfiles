@@ -24,15 +24,18 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
   `dotctl completion <shell>` 打印；
 - 调用 `dotctl sync`，按 `packages/bundle.toml` 安装固定的用户态包栈：
   GitHub release 装入 `~/.local/bin`，pip 包走 `--user`，zinit clone 到
-  `~/.local/share/zinit/zinit.git`（缺 git 时退回 tarball）；`.zshrc`
-  通过它从 GitHub 加载整套 zsh 插件，不再依赖发行版的 zsh 插件包；
+  `~/.local/share/zinit/zinit.git`（缺 git 时退回 tarball；`--no-sync`
+  跳过这步）。`.zshrc` 通过它从 GitHub 加载整套 zsh 插件，不再依赖
+  发行版的 zsh 插件包；
 - 启用主程序已安装的会话服务（`systemctl --user`）；
 - 写入按需蓝牙的 NOPASSWD sudoers 规则（`systemctl` start/stop 和
-  `rfkill unblock`），并记住已写入，重跑时不再要求输入密码；
-- 写入背光 udev 规则，给 `video` 组 `/sys/class/backlight/*/brightness`
-  的写权限，让 `brightnessctl` 免 sudo 可用（需要时把用户加入 `video`
-  组；其他机器上可能要重新登录）；
-- 写入 `/etc/tlp.d/90-dotfiles-profile.conf`，把三档电源策略完整固定下来：
+  `rfkill unblock`，模板 `system/bluetooth-ondemand.sudoers`），并记住
+  已写入，重跑时不再要求输入密码；
+- 写入背光 udev 规则（`system/90-backlight.rules`），给 `video` 组
+  `/sys/class/backlight/*/brightness` 的写权限，让 `brightnessctl` 免
+  sudo 可用（需要时把用户加入 `video` 组；其他机器上可能要重新登录）；
+- 写入 `/etc/tlp.d/90-dotfiles-profile.conf`（模板
+  `system/90-dotfiles-profile.conf`），把三档电源策略完整固定下来：
   AC 用 `PRF`、手动中间档 `BAL`、电池 `SAV`（governor/EPP/`max_perf`/boost、
   ASPM、GPU、Wi-Fi、声音省电），并使用 `_ON_PRF`/`_ON_BAL`/`_ON_SAV` 新键名，
   不再依赖 `/etc/tlp.conf` 里的 `_ON_AC`/`_ON_BAT` 旧别名；没有 TLP PPD
@@ -48,11 +51,12 @@ git clone https://github.com/pjh456/dotfiles ~/dotfiles
 |---|---|
 | `--packages` | 额外安装所需软件包——官方源走 `pacman`（Arch）或 `apt`（Debian），若检测到 `yay`/`paru`/`buttercup` 则 AUR 走它们；Debian 上改为打印需要手动编译的清单。清单位于 [`packages/`](../../packages/)，由 CI 对着实时数据库校验。 |
 | `--no-<pkg>` | 配合 `--packages` 使用：不安装软件包 `<pkg>`。包名必须存在于当前发行版的清单中，否则报错。 |
-| `--restore [DIR]` | 回滚一次部署：删除已部署的文件（按 `~/.dotfiles-deployed` 清单），并从 `DIR` 还原备份的原始文件（默认：最新的 `~/.dotfiles-backup-*`）。systemd 启用、sudoers 规则和 acpid 改动不会回滚。 |
+| `--restore [DIR]` | 回滚一次部署：停用并停止会话服务、删除已部署的文件（按 `~/.dotfiles-deployed` 清单）、丢弃生成的补全脚本，并从 `DIR` 还原备份的原始文件（默认：最新的 `~/.dotfiles-backup-*`）。sudoers 规则、背光 udev 规则、TLP 策略和 acpid 改动不会回滚。 |
 | `--prune-backups [N]` | 删除旧的 `~/.dotfiles-backup-*` 目录，只保留最新的 `N` 个（默认 5）。部署时会自动裁剪；此选项用于不重新部署、只做手动清理。 |
 | `--with-cli` | 安装/更新 `dotctl`（默认）。下载固定版本的 `dotctl-v<version>` release 并校验 `SHA256SUMS`，必要时回退到 `cargo build`。 |
 | `--cli-from-source` | 不走 release，本地编译 `dotctl`。 |
 | `--no-cli` | 不安装/更新 `dotctl`；使用已安装的二进制或 `DOTCTL_BIN`（安装器本身需要它）。 |
+| `--no-sync` | 跳过 `dotctl sync`（固定版本 GitHub release、pip 包、zinit）；离线安装和 fake-HOME 测试用。 |
 | `--no-systemd` | 跳过 `daemon-reload` 和会话服务启用。 |
 | `--no-sudo` | 跳过系统级调整：蓝牙 sudoers 规则、背光 udev 规则、TLP profile 策略、acpid 多媒体键去重。 |
 | `-h`, `--help` | 显示用法。 |
@@ -140,8 +144,9 @@ Waybar 天气模块和 `Super + W` 预报读取 `~/.config/dotctl/weather.toml`�
 ~/dotfiles/install.sh --restore <dir>      # 或指定 ~/.dotfiles-backup-*/
 ```
 
-删除已部署的文件（按 `~/.dotfiles-deployed` 清单），并把备份的原始文件
-还原。不会回滚的部分：systemd 服务启用、sudoers 规则。
+停用并停止会话服务，删除已部署的文件（按 `~/.dotfiles-deployed` 清单），
+丢弃生成的补全脚本，并把备份的原始文件还原。不会回滚的部分：sudoers
+规则、背光 udev 规则、TLP 策略、acpid 改动。
 
 每次有冲突的部署都会产生新的备份目录；每次部署只保留最新的 5 个。不想
 重新部署、只想手动清理时：

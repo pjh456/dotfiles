@@ -1,0 +1,1 @@
+@USER@ ALL=(ALL) NOPASSWD: /usr/bin/systemctl start bluetooth.service, /usr/bin/systemctl stop bluetooth.service, /usr/bin/rfkill unblock bluetooth
