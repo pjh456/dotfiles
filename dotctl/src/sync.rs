@@ -68,6 +68,7 @@ fn sync_release(
     dry_run: bool,
 ) -> Result<()> {
     let target = bin_dir.join(&release.bin);
+    let fresh = !target.exists();
     if target.exists() {
         let installed = installed_version(&target);
         if installed.as_deref() == Some(release.version.as_str()) {
@@ -115,7 +116,21 @@ fn sync_release(
     fs::rename(&staged, &target)
         .with_context(|| format!("rename {} -> {}", staged.display(), target.display()))?;
     println!("installed {} {}", release.bin, release.version);
+    if fresh && release.bin == "tealdeer" {
+        setup_tealdeer(&target);
+    }
     Ok(())
+}
+
+/// tealdeer needs a one-time page cache (`tealdeer setup`, downloads from
+/// the network); a failure here is only a warning — the cache can be filled
+/// later by running the same command.
+fn setup_tealdeer(target: &Path) {
+    match Command::new(target).arg("setup").status() {
+        Ok(status) if status.success() => println!("tealdeer setup complete"),
+        Ok(status) => eprintln!("warning: tealdeer setup exited with {status}; run it later"),
+        Err(err) => eprintln!("warning: cannot run tealdeer setup: {err}"),
+    }
 }
 
 fn render_asset(release: &Release, machine: &str) -> Result<String> {
@@ -294,23 +309,60 @@ fn sync_pip(manifest: &Manifest, dry_run: bool) -> Result<()> {
         }
         let output = Command::new(&pip[0])
             .args(&pip[1..])
-            .args([
-                "install",
-                "--user",
-                "--upgrade",
-                &format!("{name}=={version}"),
-            ])
+            .args(pip_install_args(name, version, &[]))
             .output()
             .with_context(|| format!("run {} install", pip.join(" ")))?;
-        if !output.status.success() {
-            bail!(
-                "pip install {name}=={version}: {}",
-                String::from_utf8_lossy(&output.stderr).trim()
-            );
+        if output.status.success() {
+            println!("installed {name} {version}");
+            continue;
         }
-        println!("installed {name} {version}");
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+        if is_externally_managed(&stderr) {
+            // PEP 668 (Debian and friends): the user site is only writable
+            // with --break-system-packages; retry once with it.
+            let retry = Command::new(&pip[0])
+                .args(&pip[1..])
+                .args(pip_install_args(
+                    name,
+                    version,
+                    &["--break-system-packages"],
+                ))
+                .output()
+                .with_context(|| {
+                    format!("run {} install --break-system-packages", pip.join(" "))
+                })?;
+            if !retry.status.success() {
+                bail!(
+                    "pip install {name}=={version} (--break-system-packages): {}",
+                    String::from_utf8_lossy(&retry.stderr).trim()
+                );
+            }
+            println!("installed {name} {version} (--break-system-packages)");
+            continue;
+        }
+        bail!("pip install {name}=={version}: {stderr}");
     }
     Ok(())
+}
+
+/// Build the argv for `pip install` of `name==version`: the standard flags,
+/// then `extra` (e.g. `--break-system-packages` on PEP 668 systems), then
+/// the pinned requirement.
+fn pip_install_args(name: &str, version: &str, extra: &[&str]) -> Vec<String> {
+    let mut args = vec![
+        "install".to_owned(),
+        "--user".to_owned(),
+        "--upgrade".to_owned(),
+    ];
+    args.extend(extra.iter().map(|flag| (*flag).to_owned()));
+    args.push(format!("{name}=={version}"));
+    args
+}
+
+/// True when pip refused because the environment is PEP 668
+/// externally-managed; the retry adds `--break-system-packages`.
+fn is_externally_managed(stderr: &str) -> bool {
+    stderr.contains("externally-managed-environment")
 }
 
 fn find_pip() -> Option<Vec<String>> {
@@ -643,6 +695,34 @@ mod tests {
         assert_eq!(extract_version("tealdeer 1.9.1"), Some("1.9.1"));
         assert_eq!(extract_version("zoxide 0.11.0-nightly"), Some("0.11.0"));
         assert_eq!(extract_version("no version here"), None);
+    }
+
+    #[test]
+    fn pip_install_args_place_extra_flags_before_the_requirement() {
+        assert_eq!(
+            pip_install_args("thefuck", "3.32", &[]),
+            ["install", "--user", "--upgrade", "thefuck==3.32"]
+        );
+        assert_eq!(
+            pip_install_args("thefuck", "3.32", &["--break-system-packages"]),
+            [
+                "install",
+                "--user",
+                "--upgrade",
+                "--break-system-packages",
+                "thefuck==3.32"
+            ]
+        );
+    }
+
+    #[test]
+    fn detects_pep_668_externally_managed_refusals() {
+        assert!(is_externally_managed(
+            "error: externally-managed-environment\n× This environment is externally managed"
+        ));
+        assert!(!is_externally_managed(
+            "error: could not find a version that satisfies the requirement"
+        ));
     }
 
     #[test]
