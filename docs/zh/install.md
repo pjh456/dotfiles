@@ -106,6 +106,18 @@ Debian 稳定版（trixie）的 main 里还没有 hyprland——请用 testing�
 （生成的脚本在 `~/.local/share/dotctl/`；其他 shell 运行 `dotctl completion <shell>`，
 按脚本头部说明安装）。
 
+### 包 pin
+
+`dotctl sync`（由 `install.sh` 调用）按
+[`packages/bundle.toml`](../../packages/bundle.toml) 安装固定的用户态包栈：
+`[release.*]` 条目把 GitHub release 固定到 `~/.local/bin`，`[pip]` 固定
+`pip install --user` 的版本。升级时改 `bundle.toml` 里的 `version`，重跑
+`install.sh`（或直接 `dotctl sync`）即可；文件格式与安装细节见
+[zh/dotctl.md](dotctl.md)。
+
+发行版清单里也有的同名工具（`starship`、`fzf`、`zoxide`、`thefuck`）保留
+已装的发行版包作回退；`PATH` 上 `~/.local/bin` 在前，固定版本优先。
+
 ## 回滚
 
 ```bash

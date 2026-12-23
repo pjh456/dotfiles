@@ -38,6 +38,21 @@
 zinit 固定在 `~/.local/share/zinit/zinit.git`。`--dry-run` 只打印计划动作，
 不下载也不写文件。
 
+## 包 pin
+
+`packages/bundle.toml` 是用户态包栈的单一事实源。每个 `[release.<名字>]`
+条目用四个键 pin 一个 GitHub release：`repo`（`owner/name`）、`version`
+（上游 tag 去掉前导 `v`）、`asset`（资产名模板——`{version}` 替换为所 pin
+的版本，`{arch}` 取该资产实际使用的架构串，如 `x86_64` 或 `amd64`）、`bin`
+（装入 `~/.local/bin` 的文件名）。`[pip]` pin `pip install --user` 的版本。
+升级就改对应条目的 `version`，重跑 `dotctl sync`（或调用它的 `install.sh`）。
+
+PEP 668 externally-managed 系统（Debian 等）上，pip 会自动带
+`--break-system-packages` 重试一次。新装的 tealdeer（`tldr`）会自动跑一次
+`tealdeer setup`，失败仅警告。发行版清单里也有的同名工具（`starship`、
+`fzf`、`zoxide`、`thefuck`）保留已装的发行版包作回退——`PATH` 上
+`~/.local/bin` 在前，固定版本优先。
+
 ## 配置自动调用
 
 | 命令 | 调用方 |

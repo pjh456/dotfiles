@@ -115,6 +115,19 @@ before committing if you want to keep them.
 (the generated script lives in `~/.local/share/dotctl/`; for other shells
 run `dotctl completion <shell>` and follow its header).
 
+### Package pins
+
+`dotctl sync` — run by `install.sh` — installs the pinned user-space stack
+from [`packages/bundle.toml`](../packages/bundle.toml): `[release.*]`
+entries pin GitHub releases into `~/.local/bin`, `[pip]` pins
+`pip install --user` versions. To upgrade, edit the `version` in
+`bundle.toml` and re-run `install.sh` (or `dotctl sync` directly); see
+[dotctl.md](dotctl.md) for the file format and install details.
+
+Where a distro list also carries a bundled tool (`starship`, `fzf`,
+`zoxide`, `thefuck`), the distro package stays installed as a fallback;
+`~/.local/bin` precedes it on `PATH`, so the pinned version wins.
+
 ## Rollback
 
 ```bash

@@ -59,6 +59,7 @@ binary `dotctl`. Human docs: `README.md` (English) and `docs/README-zh.md`
   enabled only when its binary is installed.
 - Packages: lists live in `packages/` (`arch-official`, `arch-aur`,
   `debian`, `debian-manual`); CI validates them against live databases.
+  User-space pins live in `packages/bundle.toml`, applied by `dotctl sync`.
 - Shell: `etc/.bashrc` and `etc/.zshrc`; zsh loads its whole plugin
   stack from GitHub via zinit (dotctl sync clones zinit), starship
   prompt; apply = re-run `install.sh`.

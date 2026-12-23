@@ -42,6 +42,24 @@ pin, verifies a download with the release `SHA256SUMS` (or an asset-side
 zinit at `~/.local/share/zinit/zinit.git`. `--dry-run` prints the planned
 actions without downloading or writing files.
 
+## Package pins
+
+`packages/bundle.toml` is the single source of truth for the user-space
+stack. Each `[release.<name>]` entry pins a GitHub release with four keys:
+`repo` (`owner/name`), `version` (upstream tag without the leading `v`),
+`asset` (asset-name template — `{version}` expands to the pin, `{arch}` to
+the arch string that asset uses, e.g. `x86_64` or `amd64`), and `bin` (the
+file installed into `~/.local/bin`). `[pip]` pins `pip install --user`
+versions. To upgrade a pin, change its `version` and re-run `dotctl sync`
+(or `install.sh`, which calls it).
+
+pip pins are retried once with `--break-system-packages` on PEP 668
+externally-managed systems (Debian and friends). A freshly installed
+tealdeer (`tldr`) runs `tealdeer setup` once; a failure there only warns.
+Where a distro list also carries a bundled tool (`starship`, `fzf`,
+`zoxide`, `thefuck`), the distro package stays installed as a fallback —
+`~/.local/bin` precedes it on `PATH`, so the pinned version wins.
+
 ## Invoked by the configs
 
 | Command | Invoked by |
