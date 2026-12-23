@@ -75,6 +75,13 @@ export function buildOsdShadowCss(
   swayncCss: string,
   appearance: Appearance,
 ): string {
+  // SwayNC styles GTK type selectors `progressbar`, `trough` and `progress`.
+  // Rename those elements to Div classes so React emits valid HTML while
+  // keeping every declaration in the real stylesheet unchanged.
+  const swayncOsd = swayncCss
+    .replace(/\bprogressbar\b/g, ".osd-progressbar")
+    .replace(/\btrough\b/g, ".osd-trough")
+    .replace(/\bprogress\b/g, ".osd-progress");
   const overrides = `*, *::before, *::after { box-sizing: border-box; }
 .notification-row {
   width: 320px;
@@ -88,23 +95,17 @@ export function buildOsdShadowCss(
 .notification-content {
   display: block;
 }
-.notification-content progressbar {
+.osd-progressbar {
   display: block;
   width: 100%;
 }
-.notification-content progressbar trough {
+.osd-trough {
   display: block;
   overflow: hidden;
 }
-.notification-content progressbar progress {
+.osd-progress {
   display: block;
-  appearance: none;
-  -webkit-appearance: none;
-  border: 0;
 }
-progress::-webkit-progress-bar { background: transparent; }
-progress::-webkit-progress-value { background: transparent; }
-progress::-moz-progress-bar { background: transparent; }
 `;
-  return `${swayncCss}\n${overrides}`;
+  return `${swayncOsd}\n${overrides}`;
 }

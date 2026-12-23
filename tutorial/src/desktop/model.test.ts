@@ -157,9 +157,11 @@ describe("stylesheet reuse", () => {
 
   test("reuses the swaync stylesheet for the OSD card", () => {
     const css = buildOsdShadowCss(bundle.swaync.styleCss, bundle.appearance);
-    expect(css).toContain(bundle.swaync.styleCss);
-    expect(css).toContain("progressbar progress");
     expect(css).toContain("linear-gradient(90deg, #89b4fa, #cba6f7)");
+    expect(css).toContain(".osd-progressbar .osd-trough");
+    expect(css).toContain(".osd-progressbar .osd-progress");
+    expect(css).not.toMatch(/(^|[\s,])progressbar\b/);
+    expect(css).toContain(".notification {");
   });
 });
 

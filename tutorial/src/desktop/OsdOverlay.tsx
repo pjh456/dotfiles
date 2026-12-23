@@ -1,4 +1,3 @@
-import { createElement } from "react";
 import { bundle } from "../data/bundle";
 import { buildOsdShadowCss } from "./css";
 import { useDesktop } from "./DesktopContext";
@@ -25,15 +24,14 @@ export function OsdOverlay() {
               <div className="notification-content">
                 <div className="title">{osd.title}</div>
                 <div className="body">{osd.body}</div>
-                {createElement(
-                  "progressbar",
-                  null,
-                  createElement(
-                    "trough",
-                    null,
-                    <progress style={{ width: `${value}%` }} />,
-                  ),
-                )}
+                <div className="osd-progressbar">
+                  <div className="osd-trough">
+                    <div
+                      className="osd-progress"
+                      style={{ width: `${value}%` }}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
