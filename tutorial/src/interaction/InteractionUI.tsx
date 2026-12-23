@@ -15,6 +15,7 @@ import {
   formatBindingTokens,
   type NormalizedBinding,
 } from "./model";
+import type { KeyboardViewMode } from "../keyboard/viewMode";
 
 function getKeyboardLock(): KeyboardLockLike | undefined {
   if (typeof navigator === "undefined") return undefined;
@@ -100,10 +101,32 @@ export function ShortcutCardOverlay({
   return <ShortcutCard key={binding.id} binding={binding} onClose={onClose} />;
 }
 
-export function InteractionHud({ submapHint }: { submapHint: string | null }) {
+export interface InteractionHudProps {
+  submapHint: string | null;
+  viewMode: KeyboardViewMode;
+  webglSupported: boolean;
+  onToggleViewMode: () => void;
+  notice?: string | null;
+}
+
+export function InteractionHud({
+  submapHint,
+  viewMode,
+  webglSupported,
+  onToggleViewMode,
+  notice,
+}: InteractionHudProps) {
   const [capturing, setCapturing] = useState(false);
   const [message, setMessage] = useState("");
   const supported = captureSupported();
+  const viewLabel = viewMode === "3d" ? "平面视图" : "3D 视图";
+  const viewToggleTitle =
+    viewMode === "3d"
+      ? "切换到平面键盘视图"
+      : webglSupported
+        ? "切换到 3D 键盘视图"
+        : "当前浏览器不支持 WebGL，无法切换到 3D 视图";
+  const status = message || notice || "";
 
   useEffect(() => {
     if (!capturing) return;
@@ -202,13 +225,26 @@ export function InteractionHud({ submapHint }: { submapHint: string | null }) {
         >
           {capturing ? "退出捕获" : "全屏捕获"}
         </button>
-        {message ? (
+        <button
+          type="button"
+          className={`interaction-view-toggle${
+            webglSupported ? "" : " is-unsupported"
+          }`}
+          data-view-toggle="true"
+          data-view-mode={viewMode}
+          disabled={!webglSupported}
+          title={viewToggleTitle}
+          onClick={onToggleViewMode}
+        >
+          {viewLabel}
+        </button>
+        {status ? (
           <span
             className="interaction-strip__status"
             role="status"
             aria-live="polite"
           >
-            {message}
+            {status}
           </span>
         ) : null}
       </div>

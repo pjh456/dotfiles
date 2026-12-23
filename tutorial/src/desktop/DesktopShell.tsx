@@ -5,7 +5,8 @@ import { buildBarModel, frameInsets } from "./waybarModel";
 import { WaybarBarView } from "./WaybarBar";
 import { HyprlandFrame } from "./HyprlandFrame";
 import { OsdOverlay } from "./OsdOverlay";
-import { KeyboardStage } from "../keyboard/KeyboardStage";
+import { KeyboardView } from "../keyboard/KeyboardView";
+import { useKeyboardViewMode } from "../keyboard/useKeyboardViewMode";
 import {
   InteractionHud,
   ShortcutCardOverlay,
@@ -45,6 +46,7 @@ export function DesktopShell() {
     [],
   );
   const interaction = useKeyboardInteraction();
+  const keyboardView = useKeyboardViewMode();
 
   const stageStyle = {
     "--stage-scale": String(scale),
@@ -57,19 +59,27 @@ export function DesktopShell() {
       <div className="desktop__viewport">
         <div className="desktop__stage" style={stageStyle}>
           <HyprlandFrame insets={insets}>
-            <KeyboardStage
+            <KeyboardView
+              mode={keyboardView.mode}
               pressedTokens={interaction.pressedTokens}
               hintTokens={interaction.hintTokens}
               hintColor={interaction.hintColor}
               onKeyPointerDown={interaction.onKeyPointerDown}
               onKeyPointerUp={interaction.onKeyPointerUp}
+              onRenderFailure={keyboardView.fallbackToFlat}
             />
           </HyprlandFrame>
           {barModels.map((model) => (
             <WaybarBarView key={model.name} model={model} />
           ))}
           <OsdOverlay />
-          <InteractionHud submapHint={interaction.submapHint} />
+          <InteractionHud
+            submapHint={interaction.submapHint}
+            viewMode={keyboardView.mode}
+            webglSupported={keyboardView.webglSupported}
+            onToggleViewMode={keyboardView.toggleMode}
+            notice={keyboardView.notice}
+          />
           <ShortcutCardOverlay
             binding={interaction.overlay}
             onClose={interaction.closeOverlay}

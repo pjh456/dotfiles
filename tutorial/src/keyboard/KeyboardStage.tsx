@@ -35,6 +35,10 @@ export interface KeyboardStageProps {
   hintColor?: string;
   onKeyPointerDown?: (token: string, keyId?: string) => void;
   onKeyPointerUp?: (token: string, keyId?: string) => void;
+  /** Fired once the WebGL renderer has been created and the first frame is queued. */
+  onReady?: () => void;
+  /** Fired when the browser loses the WebGL context so callers can fall back. */
+  onContextLost?: () => void;
 }
 
 /**
@@ -50,9 +54,14 @@ export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>
       hintColor,
       onKeyPointerDown,
       onKeyPointerUp,
+      onReady,
+      onContextLost,
     },
     ref,
   ) {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const readyCalledRef = useRef(false);
+    const readyFrameRef = useRef<number | null>(null);
     const storeRef = useRef<KeyboardPressStore | null>(null);
     if (!storeRef.current) storeRef.current = new KeyboardPressStore();
     const store = storeRef.current;
@@ -66,6 +75,17 @@ export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>
     }, [hintTokens]);
 
     store.callbacks = { onKeyPointerDown, onKeyPointerUp };
+
+    useEffect(
+      () => () => {
+        readyCalledRef.current = true;
+        if (readyFrameRef.current !== null) {
+          cancelAnimationFrame(readyFrameRef.current);
+          readyFrameRef.current = null;
+        }
+      },
+      [],
+    );
 
     useEffect(() => {
       store.setControlled(pressedTokens);
@@ -97,6 +117,18 @@ export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>
       };
     }, [store]);
 
+    useEffect(() => {
+      const container = containerRef.current;
+      if (!container) return;
+      const onLost = () => {
+        onContextLost?.();
+      };
+      container.addEventListener("webglcontextlost", onLost, true);
+      return () => {
+        container.removeEventListener("webglcontextlost", onLost, true);
+      };
+    }, [onContextLost]);
+
     useImperativeHandle(
       ref,
       () => ({
@@ -115,6 +147,7 @@ export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>
 
     return (
       <div
+        ref={containerRef}
         className="keyboard-stage"
         role="img"
         aria-label="奶油色 75% 配列机械键盘的 3D 模型，带右上角旋钮和深色铭牌"
@@ -152,6 +185,14 @@ export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>
             gl.toneMappingExposure = 1.0;
             gl.outputColorSpace = THREE.SRGBColorSpace;
             gl.shadowMap.type = THREE.PCFShadowMap;
+            if (!readyCalledRef.current && readyFrameRef.current === null) {
+              readyFrameRef.current = requestAnimationFrame(() => {
+                readyFrameRef.current = null;
+                if (readyCalledRef.current) return;
+                readyCalledRef.current = true;
+                onReady?.();
+              });
+            }
           }}
         >
           <KeyboardScene
