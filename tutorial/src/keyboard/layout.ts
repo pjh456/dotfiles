@@ -18,12 +18,7 @@ export type KeyIcon =
   | "arrow-up"
   | "arrow-down"
   | "arrow-left"
-  | "arrow-right"
-  | "volume-down"
-  | "volume-up"
-  | "mute"
-  | "brightness-down"
-  | "brightness-up";
+  | "arrow-right";
 
 export type LegendStyle =
   | "single"
@@ -34,7 +29,7 @@ export type LegendStyle =
   | "none";
 
 export interface KeyDef {
-  /** Stable key identifier, unique across the keyboard and media strip. */
+  /** Stable key identifier, unique across the keyboard. */
   id: string;
   /** Canonical key token matching etc/.config/hypr/bindings.lua names. */
   token: string;
@@ -52,8 +47,6 @@ export interface KeyDef {
   icon?: KeyIcon;
   /** Human-readable description used for labels and tests. */
   label: string;
-  /** Accessible title for the 3D surface. */
-  group: "board" | "media";
 }
 
 export const KEY_UNIT = 1;
@@ -70,15 +63,15 @@ export const ROW_SCULPT_TOP_SHIFT = [
 export const KEYBOARD_DECOR = {
   /** Case footprint around the 16u x 6u key grid, in key units. */
   case: {
-    marginLeft: 0.44,
-    marginRight: 0.44,
-    marginBack: 0.42,
-    marginFront: 0.78,
-    cornerRadius: 0.55,
+    marginLeft: 0.52,
+    marginRight: 0.52,
+    marginBack: 0.5,
+    marginFront: 0.95,
+    cornerRadius: 0.58,
     height: 0.36,
     bezelHeight: 0.1,
     bezelInset: 0.07,
-    keyAreaPadding: 0.2,
+    keyAreaPadding: 0.24,
   },
   /** Top-right rotary knob, centred in the 1u cell at column 15.5, row 0.5. */
   knob: {
@@ -126,7 +119,6 @@ function letterKeys(
     legendStyle: "single" as const,
     legend: letter,
     label: letter,
-    group: "board" as const,
   }));
 }
 
@@ -141,7 +133,6 @@ function fKey(index: number, x: number, role: KeyRole): KeyDef {
     legendStyle: "small-top",
     legend: `F${index}`,
     label: `F${index}`,
-    group: "board",
   };
 }
 
@@ -157,7 +148,6 @@ function digitKey(digit: string, x: number): KeyDef {
     legend: digit,
     shifted: DIGIT_SHIFTED[digit]!,
     label: digit,
-    group: "board",
   };
 }
 
@@ -182,7 +172,6 @@ function symbolKey(
     legend,
     shifted,
     label: legend,
-    group: "board",
   };
 }
 
@@ -201,7 +190,6 @@ function buildBoardKeys(): KeyDef[] {
     legendStyle: "small-top",
     legend: "Esc",
     label: "Escape",
-    group: "board",
   });
   for (let i = 1; i <= 12; i += 1) {
     const groupIndex = Math.floor((i - 1) / 4);
@@ -220,7 +208,6 @@ function buildBoardKeys(): KeyDef[] {
     legendStyle: "small-top",
     legend: "Delete",
     label: "Delete",
-    group: "board",
   });
 
   // Row 1: number row with 2u Backspace and Home in the right column.
@@ -242,7 +229,6 @@ function buildBoardKeys(): KeyDef[] {
       legend: "Backspace",
       icon: "backspace",
       label: "Backspace",
-      group: "board",
     },
     {
       id: "home",
@@ -254,7 +240,6 @@ function buildBoardKeys(): KeyDef[] {
       legendStyle: "small-top",
       legend: "Home",
       label: "Home",
-      group: "board",
     },
   );
 
@@ -271,7 +256,6 @@ function buildBoardKeys(): KeyDef[] {
       legend: "Tab",
       icon: "tab",
       label: "Tab",
-      group: "board",
     },
     ...letterKeys("QWERTYUIOP", 1.5, 2),
     symbolKey("bracket-left", "[", 11.5, 2, "[", "{"),
@@ -287,7 +271,6 @@ function buildBoardKeys(): KeyDef[] {
       legendStyle: "small-top",
       legend: "End",
       label: "End",
-      group: "board",
     },
   );
 
@@ -303,7 +286,6 @@ function buildBoardKeys(): KeyDef[] {
       legendStyle: "wide-left",
       legend: "Caps Lock",
       label: "Caps Lock",
-      group: "board",
     },
     ...letterKeys("ASDFGHJKL", 1.75, 3),
     symbolKey("semicolon", ";", 10.75, 3, ";", ":"),
@@ -319,7 +301,6 @@ function buildBoardKeys(): KeyDef[] {
       legend: "Enter",
       icon: "return",
       label: "Return",
-      group: "board",
     },
   );
 
@@ -336,7 +317,6 @@ function buildBoardKeys(): KeyDef[] {
       legend: "Shift",
       icon: "shift",
       label: "Left Shift",
-      group: "board",
     },
     ...letterKeys("ZXCVBNM", 2.25, 4),
     symbolKey("comma", ",", 9.25, 4, ",", "<"),
@@ -353,7 +333,6 @@ function buildBoardKeys(): KeyDef[] {
       legend: "Shift",
       icon: "shift",
       label: "Right Shift",
-      group: "board",
     },
     {
       id: "arrow-up",
@@ -365,7 +344,6 @@ function buildBoardKeys(): KeyDef[] {
       legendStyle: "icon",
       icon: "arrow-up",
       label: "Up",
-      group: "board",
     },
   );
 
@@ -382,7 +360,6 @@ function buildBoardKeys(): KeyDef[] {
       legendStyle: "wide-left",
       legend: "Ctrl",
       label: "Left Ctrl",
-      group: "board",
     },
     {
       id: "super-left",
@@ -394,7 +371,6 @@ function buildBoardKeys(): KeyDef[] {
       legendStyle: "wide-left",
       legend: "Super",
       label: "Super",
-      group: "board",
     },
     {
       id: "alt-left",
@@ -406,7 +382,6 @@ function buildBoardKeys(): KeyDef[] {
       legendStyle: "wide-left",
       legend: "Alt",
       label: "Left Alt",
-      group: "board",
     },
     {
       id: "space",
@@ -417,7 +392,6 @@ function buildBoardKeys(): KeyDef[] {
       role: "accent",
       legendStyle: "none",
       label: "Space",
-      group: "board",
     },
     {
       id: "alt-right",
@@ -429,7 +403,6 @@ function buildBoardKeys(): KeyDef[] {
       legendStyle: "wide-left",
       legend: "Alt",
       label: "Right Alt",
-      group: "board",
     },
     {
       id: "fn",
@@ -441,7 +414,6 @@ function buildBoardKeys(): KeyDef[] {
       legendStyle: "wide-left",
       legend: "Fn",
       label: "Fn",
-      group: "board",
     },
     {
       id: "ctrl-right",
@@ -453,7 +425,6 @@ function buildBoardKeys(): KeyDef[] {
       legendStyle: "wide-left",
       legend: "Ctrl",
       label: "Right Ctrl",
-      group: "board",
     },
     {
       id: "arrow-left",
@@ -465,7 +436,6 @@ function buildBoardKeys(): KeyDef[] {
       legendStyle: "icon",
       icon: "arrow-left",
       label: "Left",
-      group: "board",
     },
     {
       id: "arrow-down",
@@ -477,7 +447,6 @@ function buildBoardKeys(): KeyDef[] {
       legendStyle: "icon",
       icon: "arrow-down",
       label: "Down",
-      group: "board",
     },
     {
       id: "arrow-right",
@@ -489,7 +458,6 @@ function buildBoardKeys(): KeyDef[] {
       legendStyle: "icon",
       icon: "arrow-right",
       label: "Right",
-      group: "board",
     },
   );
 
@@ -497,67 +465,6 @@ function buildBoardKeys(): KeyDef[] {
 }
 
 export const BOARD_KEYS: readonly KeyDef[] = buildBoardKeys();
-
-/** The reference board has no dedicated media keys; this detached 5-key pad
- * carries the five XF86 tokens bound in the Hyprland configuration. */
-export const MEDIA_STRIP_WIDTH = 5.6;
-export const MEDIA_STRIP_DEPTH = 1.55;
-export const MEDIA_STRIP_KEY_COUNT = 5;
-
-function mediaKey(
-  index: number,
-  id: string,
-  token: string,
-  icon: KeyIcon,
-  label: string,
-): KeyDef {
-  return {
-    id,
-    token,
-    x: 0.3 + index,
-    row: 0,
-    width: 1,
-    role: "mod",
-    legendStyle: "icon",
-    icon,
-    label,
-    group: "media",
-  };
-}
-
-export const MEDIA_STRIP_KEYS: readonly KeyDef[] = [
-  mediaKey(
-    0,
-    "media-volume-down",
-    "XF86AudioLowerVolume",
-    "volume-down",
-    "Volume down",
-  ),
-  mediaKey(
-    1,
-    "media-volume-up",
-    "XF86AudioRaiseVolume",
-    "volume-up",
-    "Volume up",
-  ),
-  mediaKey(2, "media-mute", "XF86AudioMute", "mute", "Mute"),
-  mediaKey(
-    3,
-    "media-brightness-down",
-    "XF86MonBrightnessDown",
-    "brightness-down",
-    "Brightness down",
-  ),
-  mediaKey(
-    4,
-    "media-brightness-up",
-    "XF86MonBrightnessUp",
-    "brightness-up",
-    "Brightness up",
-  ),
-];
-
-export const MEDIA_KEY_TOKENS = MEDIA_STRIP_KEYS.map((key) => key.token);
 
 export interface KeyRect {
   left: number;
@@ -580,7 +487,7 @@ export function layoutWidth(keys: readonly KeyDef[]): number {
 }
 
 /** Centre of a key in key units (x across, z front-to-back, centred on the
- * board's key grid). Valid for both the main board and the media strip. */
+ * board's key grid). */
 export function keyCenterUnits(
   key: KeyDef,
   rows = BOARD_ROWS,

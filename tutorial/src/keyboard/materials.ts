@@ -36,14 +36,14 @@ export function createKeyboardMaterials(): KeyboardMaterials {
   const accent = keycap(KEYBOARD_PALETTE.accent, 0.42);
   const caseMaterial = new THREE.MeshStandardMaterial({
     color: KEYBOARD_PALETTE.case,
-    roughness: 0.58,
+    roughness: 0.56,
     metalness: 0.02,
     envMapIntensity: 0.5,
   });
   const plate = new THREE.MeshStandardMaterial({
     color: KEYBOARD_PALETTE.keyPlate,
-    roughness: 0.72,
-    metalness: 0.05,
+    roughness: 0.62,
+    metalness: 0.02,
     envMapIntensity: 0.35,
   });
   const knob = new THREE.MeshStandardMaterial({
@@ -60,9 +60,9 @@ export function createKeyboardMaterials(): KeyboardMaterials {
   });
   const knobRecess = new THREE.MeshStandardMaterial({
     color: KEYBOARD_PALETTE.knobRecess,
-    roughness: 0.6,
-    metalness: 0.2,
-    envMapIntensity: 0.4,
+    roughness: 0.7,
+    metalness: 0,
+    envMapIntensity: 0.3,
   });
   const badgeFrame = new THREE.MeshStandardMaterial({
     color: KEYBOARD_PALETTE.badgeFrame,

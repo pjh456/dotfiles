@@ -1,11 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { BOARD_KEYS, MEDIA_STRIP_KEYS } from "./layout";
+import { BOARD_KEYS } from "./layout";
 import { KeyboardPressStore } from "./press";
 
 const space = BOARD_KEYS.find((key) => key.id === "space")!;
 const shiftLeft = BOARD_KEYS.find((key) => key.id === "shift-left")!;
 const shiftRight = BOARD_KEYS.find((key) => key.id === "shift-right")!;
-const mute = MEDIA_STRIP_KEYS.find((key) => key.token === "XF86AudioMute")!;
 
 describe("keyboard press store", () => {
   test("tracks pointer presses and releases through callbacks", () => {
@@ -82,7 +81,7 @@ describe("keyboard press store", () => {
     expect(store.activePointers.size).toBe(0);
   });
 
-  test("supports controlled token sets, including media and both modifier sides", () => {
+  test("supports controlled token sets, both modifier sides and hidden media tokens", () => {
     const store = new KeyboardPressStore();
     let invalidated = 0;
     store.invalidate = () => {
@@ -92,7 +91,7 @@ describe("keyboard press store", () => {
     store.setControlled(new Set(["SHIFT", "XF86AudioMute", "key-q"]));
     expect(store.isPressed(shiftLeft.id)).toBe(true);
     expect(store.isPressed(shiftRight.id)).toBe(true);
-    expect(store.isPressed(mute.id)).toBe(true);
+    expect(store.isPressed("media-mute")).toBe(false);
     expect(store.isPressed("key-q")).toBe(true);
     expect(store.isPressed("space")).toBe(false);
     expect(invalidated).toBe(1);

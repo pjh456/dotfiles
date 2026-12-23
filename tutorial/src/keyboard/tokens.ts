@@ -1,12 +1,8 @@
-import {
-  BOARD_KEYS,
-  MEDIA_STRIP_KEYS,
-  type KeyDef,
-} from "./layout";
+import { BOARD_KEYS, type KeyDef } from "./layout";
 
 /**
- * Canonical key tokens and lookups shared by the keyboard scene and the
- * future Phase 6 input layer.
+ * Canonical key tokens and lookups shared by the 3D and flat keyboard views
+ * and the input layer.
  *
  * Tokens mirror the names used in etc/.config/hypr/bindings.lua. Modifier
  * tokens are canonical uppercase (`SHIFT`, `CTRL`, `ALT`, `SUPER`) and map
@@ -14,10 +10,20 @@ import {
  * "SUPER + Shift + 1" are normalised to those canonical names when parsed.
  */
 
-export const ALL_KEYS: readonly KeyDef[] = [
-  ...BOARD_KEYS,
-  ...MEDIA_STRIP_KEYS,
-];
+export const ALL_KEYS: readonly KeyDef[] = BOARD_KEYS;
+
+/**
+ * Physical keys that exist only as DOM keyboard codes, not as keycaps on the
+ * 3D board. Media keys still drive their bindings and desktop effects from
+ * real keyboard input, but are never rendered or pointer-clickable.
+ */
+const VIRTUAL_KEY_TOKENS: Record<string, string> = {
+  "media-volume-up": "XF86AudioRaiseVolume",
+  "media-volume-down": "XF86AudioLowerVolume",
+  "media-mute": "XF86AudioMute",
+  "media-brightness-up": "XF86MonBrightnessUp",
+  "media-brightness-down": "XF86MonBrightnessDown",
+};
 
 const MODIFIER_ALIASES: Record<string, string> = {
   super: "SUPER",
@@ -66,7 +72,8 @@ export function getKeysByToken(token: string): readonly KeyDef[] {
 
 export function tokenForKeyId(id: string): string | undefined {
   const key = keysById.get(id);
-  return key ? normalizeToken(key.token) : undefined;
+  if (key) return normalizeToken(key.token);
+  return VIRTUAL_KEY_TOKENS[id];
 }
 
 /** Primary physical key for a token (left-side key for shared modifiers). */
@@ -160,8 +167,10 @@ export function resolveKeyCode(code: string): ResolvedKeyEvent | undefined {
   const keyId = CODE_TO_KEY[code];
   if (!keyId) return undefined;
   const key = keysById.get(keyId);
-  if (!key) return undefined;
-  return { keyId: key.id, token: normalizeToken(key.token) };
+  if (key) return { keyId: key.id, token: normalizeToken(key.token) };
+  const virtualToken = VIRTUAL_KEY_TOKENS[keyId];
+  if (virtualToken) return { keyId, token: virtualToken };
+  return undefined;
 }
 
 export function keyIdForCode(code: string): string | undefined {

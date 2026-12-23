@@ -5,9 +5,6 @@ import {
   BOARD_KEYS,
   BOARD_KEY_COUNT,
   BOARD_ROWS,
-  MEDIA_KEY_TOKENS,
-  MEDIA_STRIP_KEYS,
-  MEDIA_STRIP_WIDTH,
   KEYBOARD_DECOR,
   keyCenterUnits,
   keyRect,
@@ -24,6 +21,7 @@ import {
   normalizeToken,
   parseBindingKeys,
   resolveKeyCode,
+  resolveKeyIds,
   tokenForKeyCode,
   tokenForKeyId,
 } from "./tokens";
@@ -45,25 +43,14 @@ function assertNoOverlap(keys: readonly KeyDef[]) {
 }
 
 describe("keyboard layout", () => {
-  test("models the 80-key 16u x 6u 75% board plus a 5-key media strip", () => {
+  test("models the 80-key 16u x 6u 75% board with no media strip", () => {
     expect(BOARD_KEYS).toHaveLength(BOARD_KEY_COUNT);
     expect(BOARD_KEY_COUNT).toBe(80);
-    expect(MEDIA_STRIP_KEYS).toHaveLength(5);
+    expect(ALL_KEYS).toHaveLength(BOARD_KEY_COUNT);
+    expect(ALL_KEYS.every((key) => !key.id.startsWith("media-"))).toBe(true);
     expect(layoutWidth(BOARD_KEYS)).toBe(BOARD_COLUMNS);
     expect(BOARD_COLUMNS).toBe(16);
     expect(BOARD_ROWS).toBe(6);
-    expect(layoutWidth(MEDIA_STRIP_KEYS)).toBeLessThanOrEqual(
-      MEDIA_STRIP_WIDTH,
-    );
-    expect([...MEDIA_KEY_TOKENS].sort()).toEqual(
-      [
-        "XF86AudioRaiseVolume",
-        "XF86AudioLowerVolume",
-        "XF86AudioMute",
-        "XF86MonBrightnessUp",
-        "XF86MonBrightnessDown",
-      ].sort(),
-    );
   });
 
   test("declares the photo's key widths and right-side layout", () => {
@@ -130,17 +117,11 @@ describe("keyboard layout", () => {
 
   test("keys stay in bounds and never overlap", () => {
     assertNoOverlap(BOARD_KEYS);
-    assertNoOverlap(MEDIA_STRIP_KEYS);
     for (const key of BOARD_KEYS) {
       expect(key.x).toBeGreaterThanOrEqual(0);
       expect(key.x + key.width).toBeLessThanOrEqual(BOARD_COLUMNS + 1e-9);
       expect(key.row).toBeGreaterThanOrEqual(0);
       expect(key.row + 1).toBeLessThanOrEqual(BOARD_ROWS);
-    }
-    for (const key of MEDIA_STRIP_KEYS) {
-      expect(key.row).toBe(0);
-      expect(key.x).toBeGreaterThanOrEqual(0);
-      expect(key.x + key.width).toBeLessThanOrEqual(MEDIA_STRIP_WIDTH);
     }
 
     // Rows fill the 16u width except for the knob cell (row 0) and the
@@ -173,7 +154,14 @@ describe("keyboard layout", () => {
     );
   });
 
-  test("every binding token from the generated bundle resolves to a key", () => {
+  test("every non-media binding token resolves to a visible key", () => {
+    const mediaTokens = new Set([
+      "XF86AudioRaiseVolume",
+      "XF86AudioLowerVolume",
+      "XF86AudioMute",
+      "XF86MonBrightnessUp",
+      "XF86MonBrightnessDown",
+    ]);
     const tokens = new Set<string>();
     for (const binding of bundle.bindings.bindings) {
       for (const token of parseBindingKeys(binding.keys)) tokens.add(token);
@@ -223,11 +211,20 @@ describe("keyboard layout", () => {
     expect(tokens.size).toBeGreaterThan(25);
 
     for (const token of tokens) {
+      if (mediaTokens.has(token)) {
+        // Media bindings stay config-driven but have no visual keycap.
+        expect(getKeysByToken(token)).toEqual([]);
+        expect(resolveKeyIds(token)).toEqual([]);
+        continue;
+      }
       const resolved = getKeysByToken(token);
       expect(resolved.length, token).toBeGreaterThan(0);
       for (const key of resolved) {
         expect(tokenForKeyId(key.id), token).toBe(token);
       }
+    }
+    for (const mediaToken of mediaTokens) {
+      expect(tokens.has(mediaToken), mediaToken).toBe(true);
     }
   });
 });
@@ -247,7 +244,13 @@ describe("key token mapping", () => {
     expect(keyIdForToken("super")).toBe("super-left");
     expect(keyIdForToken("Escape")).toBe("escape");
     expect(keyIdForToken("Return")).toBe("return");
-    expect(keyIdForToken("XF86AudioMute")).toBe("media-mute");
+    expect(keyIdForToken("XF86AudioMute")).toBeUndefined();
+    expect(keyIdsForToken("XF86AudioMute")).toEqual([]);
+    // Media keys still resolve from physical DOM codes without a keycap.
+    expect(resolveKeyCode("AudioVolumeMute")).toEqual({
+      keyId: "media-mute",
+      token: "XF86AudioMute",
+    });
 
     expect(normalizeToken("Ctrl")).toBe("CTRL");
     expect(normalizeToken("Alt")).toBe("ALT");

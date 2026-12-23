@@ -182,7 +182,7 @@ describe("interaction controller", () => {
     ]);
   });
 
-  test("pointer taps trigger combos once and match media keys", () => {
+  test("pointer taps trigger combos once and media codes trigger hidden bindings", () => {
     const { controller, effects } = create();
     controller.pointerDown("SUPER");
     expect(controller.pointerDown("Return")).toEqual({
@@ -197,18 +197,23 @@ describe("interaction controller", () => {
     controller.closeOverlay();
     controller.pointerUp("SUPER");
     // The sticky Super lock survives closing until clicked again.
-    expect(controller.pointerDown("XF86AudioRaiseVolume")).toEqual({
-      type: "pressed",
+    expect(controller.pointerDown("SUPER")).toEqual({
+      type: "toggled",
+      modifier: "SUPER",
+      locked: false,
     });
-    controller.pointerUp("XF86AudioRaiseVolume");
-    controller.pointerDown("SUPER");
     controller.pointerUp("SUPER");
-
+    // Media tokens have no visual keycap, so pointer taps are ignored.
     expect(controller.pointerDown("XF86AudioRaiseVolume")).toEqual({
+      type: "ignored",
+    });
+    // Physical media key codes still trigger the hidden binding path.
+    expect(controller.keyDown("AudioVolumeUp")).toEqual({
       type: "triggered",
       binding: bindingByKeys("XF86AudioRaiseVolume"),
     });
     expect(effects).toEqual(["SUPER + Return", "XF86AudioRaiseVolume"]);
+    controller.keyUp("AudioVolumeUp");
   });
 
   test("Enter closes the card and consumes the closing press until keyup", () => {

@@ -74,26 +74,6 @@ function drawIconGlyph(
     ctx.restore();
   };
 
-  const plusMinus = (sign: "plus" | "minus" | "cross") => {
-    if (sign === "cross") {
-      ctx.beginPath();
-      ctx.moveTo(0.16, -0.12);
-      ctx.lineTo(0.38, 0.12);
-      ctx.moveTo(0.38, -0.12);
-      ctx.lineTo(0.16, 0.12);
-      ctx.stroke();
-      return;
-    }
-    ctx.beginPath();
-    ctx.moveTo(0.14, 0);
-    ctx.lineTo(0.40, 0);
-    if (sign === "plus") {
-      ctx.moveTo(0.27, -0.13);
-      ctx.lineTo(0.27, 0.13);
-    }
-    ctx.stroke();
-  };
-
   switch (icon) {
     case "arrow-up":
       arrow(0);
@@ -164,50 +144,6 @@ function drawIconGlyph(
       ctx.moveTo(0.14, -0.01);
       ctx.lineTo(0.34, 0.16);
       ctx.lineTo(0.14, 0.33);
-      ctx.stroke();
-      break;
-    }
-    case "volume-up":
-    case "volume-down":
-    case "mute": {
-      ctx.beginPath();
-      ctx.moveTo(-0.44, -0.12);
-      ctx.lineTo(-0.27, -0.12);
-      ctx.lineTo(-0.06, -0.34);
-      ctx.lineTo(-0.06, 0.34);
-      ctx.lineTo(-0.27, 0.12);
-      ctx.lineTo(-0.44, 0.12);
-      ctx.closePath();
-      ctx.fill();
-      plusMinus(icon === "volume-up" ? "plus" : icon === "mute" ? "cross" : "minus");
-      break;
-    }
-    case "brightness-up":
-    case "brightness-down": {
-      const sunX = -0.12;
-      ctx.beginPath();
-      ctx.arc(sunX, 0, 0.14, 0, Math.PI * 2);
-      ctx.fill();
-      for (let i = 0; i < 8; i += 1) {
-        const angle = (i / 8) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.moveTo(
-          sunX + Math.cos(angle) * 0.24,
-          Math.sin(angle) * 0.24,
-        );
-        ctx.lineTo(
-          sunX + Math.cos(angle) * 0.38,
-          Math.sin(angle) * 0.38,
-        );
-        ctx.stroke();
-      }
-      ctx.beginPath();
-      ctx.moveTo(0.20, 0);
-      ctx.lineTo(0.44, 0);
-      if (icon === "brightness-up") {
-        ctx.moveTo(0.32, -0.12);
-        ctx.lineTo(0.32, 0.12);
-      }
       ctx.stroke();
       break;
     }

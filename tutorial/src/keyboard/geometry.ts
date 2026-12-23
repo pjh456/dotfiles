@@ -5,8 +5,6 @@ import {
   BOARD_ROWS,
   KEYBOARD_DECOR,
   KEY_GAP,
-  MEDIA_STRIP_DEPTH,
-  MEDIA_STRIP_WIDTH,
   ROW_SCULPT_HEIGHT,
   ROW_SCULPT_TOP_SHIFT,
   type KeyDef,
@@ -17,16 +15,13 @@ export const KEYCAP_TAPER = 0.06;
 export const KEYCAP_PLANE_MARGIN = 0.02;
 
 /** Vertical stack of the board (world units, 1u = one key pitch). */
-export const CASE_BODY_HEIGHT = 0.34;
-export const CASE_DECK_BOTTOM = 0.32;
-export const CASE_DECK_HEIGHT = 0.13;
+export const CASE_BODY_HEIGHT = 0.6;
+export const CASE_DECK_BOTTOM = 0.56;
+export const CASE_DECK_HEIGHT = 0.14;
 export const CASE_DECK_TOP = CASE_DECK_BOTTOM + CASE_DECK_HEIGHT;
-export const PLATE_TOP = 0.345;
-export const KEY_BASE_Y = 0.35;
-export const PRESS_TRAVEL = 0.125;
-
-export const MEDIA_KEY_HEIGHT_SCALE = 0.82;
-export const MEDIA_KEY_BASE_Y = 0.295;
+export const PLATE_TOP = 0.585;
+export const KEY_BASE_Y = 0.59;
+export const PRESS_TRAVEL = 0.12;
 
 export function roundedRectShape(
   width: number,
@@ -135,7 +130,6 @@ export interface KeycapDimensions {
 export function keycapDimensions(
   widthU: number,
   row: number,
-  heightScale = 1,
 ): KeycapDimensions {
   const rowIndex = Math.max(
     0,
@@ -144,8 +138,8 @@ export function keycapDimensions(
   return {
     width: widthU - KEY_GAP,
     depth: 1 - KEY_GAP,
-    height: ROW_SCULPT_HEIGHT[rowIndex]! * heightScale,
-    topShift: ROW_SCULPT_TOP_SHIFT[rowIndex]! * heightScale,
+    height: ROW_SCULPT_HEIGHT[rowIndex]!,
+    topShift: ROW_SCULPT_TOP_SHIFT[rowIndex]!,
   };
 }
 
@@ -159,13 +153,12 @@ const keycapGeometryCache = new Map<string, THREE.BufferGeometry>();
 export function keycapGeometry(
   widthU: number,
   row: number,
-  heightScale = 1,
 ): THREE.BufferGeometry {
-  const cacheKey = `${widthU}:${row}:${heightScale}`;
+  const cacheKey = `${widthU}:${row}`;
   const cached = keycapGeometryCache.get(cacheKey);
   if (cached) return cached;
 
-  const dims = keycapDimensions(widthU, row, heightScale);
+  const dims = keycapDimensions(widthU, row);
   const { width, depth, height, topShift } = dims;
   const bevel = KEYCAP_BEVEL;
   const shape = roundedRectShape(
@@ -200,14 +193,6 @@ export function keycapGeometry(
   merged.computeVertexNormals();
   keycapGeometryCache.set(cacheKey, merged);
   return merged;
-}
-
-export function keycapRowFor(key: KeyDef): number {
-  return key.group === "media" ? 4 : key.row;
-}
-
-export function keycapHeightScaleFor(key: KeyDef): number {
-  return key.group === "media" ? MEDIA_KEY_HEIGHT_SCALE : 1;
 }
 
 export function legendPlaneSize(dims: KeycapDimensions): {
@@ -257,7 +242,7 @@ export function boardCaseGeometries(): BoardCaseGeometrySet {
   const holeDepth = BOARD_ROWS + 2 * c.keyAreaPadding;
 
   const body = roundedSlabGeometry(width, depth, CASE_BODY_HEIGHT, {
-    bevel: 0.08,
+    bevel: 0.1,
     radius: c.cornerRadius,
     bevelSegments: 3,
     curveSegments: 8,
@@ -267,7 +252,7 @@ export function boardCaseGeometries(): BoardCaseGeometrySet {
     depth - 2 * deckInset,
     CASE_DECK_HEIGHT,
     {
-      bevel: 0.035,
+      bevel: 0.04,
       radius: c.cornerRadius - deckInset,
       bevelSegments: 2,
       curveSegments: 8,
@@ -279,13 +264,13 @@ export function boardCaseGeometries(): BoardCaseGeometrySet {
     },
   );
   deck.translate(0, CASE_DECK_BOTTOM, 0);
-  const plate = roundedSlabGeometry(holeWidth + 0.1, holeDepth + 0.1, 0.06, {
+  const plate = roundedSlabGeometry(holeWidth + 0.1, holeDepth + 0.1, 0.09, {
     bevel: 0.015,
     radius: 0.08,
     bevelSegments: 1,
     curveSegments: 4,
   });
-  plate.translate(0, PLATE_TOP - 0.06, 0);
+  plate.translate(0, PLATE_TOP - 0.09, 0);
 
   body.translate(0, 0, centerZ);
   deck.translate(0, 0, centerZ);
@@ -293,58 +278,6 @@ export function boardCaseGeometries(): BoardCaseGeometrySet {
 
   boardCaseCache = { body, deck, plate, centerZ, width, depth };
   return boardCaseCache;
-}
-
-export interface MediaCaseGeometrySet {
-  body: THREE.BufferGeometry;
-  deck: THREE.BufferGeometry;
-  plate: THREE.BufferGeometry;
-}
-
-let mediaCaseCache: MediaCaseGeometrySet | null = null;
-
-export function mediaCaseGeometries(): MediaCaseGeometrySet {
-  if (mediaCaseCache) return mediaCaseCache;
-  const width = MEDIA_STRIP_WIDTH;
-  const depth = MEDIA_STRIP_DEPTH;
-  const holeWidth = 5 * 1 + 0.24;
-  const holeDepth = 1 + 0.24;
-  const body = roundedSlabGeometry(width, depth, 0.28, {
-    bevel: 0.06,
-    radius: 0.28,
-    bevelSegments: 3,
-    curveSegments: 8,
-  });
-  const deck = roundedSlabGeometry(
-    width - 0.08,
-    depth - 0.08,
-    0.1,
-    {
-      bevel: 0.03,
-      radius: 0.24,
-      bevelSegments: 2,
-      curveSegments: 8,
-      hole: { width: holeWidth, depth: holeDepth, radius: 0.09 },
-    },
-  );
-  deck.translate(0, 0.22, 0);
-  const plate = roundedSlabGeometry(holeWidth + 0.06, holeDepth + 0.06, 0.05, {
-    bevel: 0.012,
-    radius: 0.07,
-    bevelSegments: 1,
-    curveSegments: 4,
-  });
-  plate.translate(0, 0.24, 0);
-  mediaCaseCache = { body, deck, plate };
-  return mediaCaseCache;
-}
-
-/** Media strip key centre in strip-local coordinates (x across, z depth). */
-export function mediaKeyLocalCenter(key: KeyDef): { x: number; z: number } {
-  return {
-    x: key.x + key.width / 2 - MEDIA_STRIP_WIDTH / 2,
-    z: -0.03,
-  };
 }
 
 export function boardKeyLocalCenter(key: KeyDef): { x: number; z: number } {

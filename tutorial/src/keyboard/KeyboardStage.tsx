@@ -117,7 +117,7 @@ export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>
       <div
         className="keyboard-stage"
         role="img"
-        aria-label="3D model of a cream 75% mechanical keyboard with a rotary knob and a detached five-key media strip"
+        aria-label="奶油色 75% 配列机械键盘的 3D 模型，带右上角旋钮和深色铭牌"
       >
         <Canvas
           shadows
@@ -135,7 +135,19 @@ export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>
             far: KEYBOARD_CAMERA.far,
             position: KEYBOARD_CAMERA.position,
           }}
-          onCreated={({ gl }) => {
+          onCreated={({ gl, camera }) => {
+            // Static straight high top-down view: no pointer parallax or yaw.
+            camera.position.set(
+              KEYBOARD_CAMERA.position[0],
+              KEYBOARD_CAMERA.position[1],
+              KEYBOARD_CAMERA.position[2],
+            );
+            camera.lookAt(
+              KEYBOARD_CAMERA.target[0],
+              KEYBOARD_CAMERA.target[1],
+              KEYBOARD_CAMERA.target[2],
+            );
+            camera.updateMatrixWorld();
             gl.toneMapping = THREE.ACESFilmicToneMapping;
             gl.toneMappingExposure = 1.0;
             gl.outputColorSpace = THREE.SRGBColorSpace;

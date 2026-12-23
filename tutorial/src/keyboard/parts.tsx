@@ -11,34 +11,31 @@ import {
   KEY_BASE_Y,
   keycapDimensions,
   keycapGeometry,
-  keycapHeightScaleFor,
-  keycapRowFor,
   knobBodyGeometry,
   legendPlaneGeometry,
   legendPlaneSize,
-  mediaCaseGeometries,
-  MEDIA_KEY_BASE_Y,
-  mediaKeyLocalCenter,
   PRESS_TRAVEL,
 } from "./geometry";
 import {
+  BOARD_COLUMNS,
   BOARD_KEYS,
+  BOARD_ROWS,
   KEYBOARD_DECOR,
-  MEDIA_STRIP_KEYS,
   type KeyDef,
 } from "./layout";
 import { createLegendMaterial } from "./legends";
 import type { KeyboardMaterials } from "./materials";
 import {
+  HINT_PULSE_MAX_INTENSITY,
+  HINT_PULSE_MIN_INTENSITY,
+  HINT_PULSE_PERIOD_SECONDS,
+  HINT_STATIC_INTENSITY,
+} from "./hintPulse";
+import {
   PRESS_SPRING_DAMPING,
   PRESS_SPRING_STIFFNESS,
   type KeyboardPressStore,
 } from "./press";
-
-export const HINT_PULSE_PERIOD_SECONDS = 2.2;
-export const HINT_PULSE_MIN_INTENSITY = 0.24;
-export const HINT_PULSE_MAX_INTENSITY = 1.0;
-export const HINT_STATIC_INTENSITY = 0.46;
 
 type HintMaterials = Map<string, THREE.MeshStandardMaterial>;
 
@@ -197,15 +194,14 @@ function Keycap({
   hintMaterials,
 }: KeycapProps) {
   const { invalidate } = useThree();
-  const row = keycapRowFor(keyDef);
-  const heightScale = keycapHeightScaleFor(keyDef);
+  const row = keyDef.row;
   const dims = useMemo(
-    () => keycapDimensions(keyDef.width, row, heightScale),
-    [keyDef.width, row, heightScale],
+    () => keycapDimensions(keyDef.width, row),
+    [keyDef.width, row],
   );
   const geometry = useMemo(
-    () => keycapGeometry(keyDef.width, row, heightScale),
-    [keyDef.width, row, heightScale],
+    () => keycapGeometry(keyDef.width, row),
+    [keyDef.width, row],
   );
   const plane = useMemo(() => legendPlaneSize(dims), [dims]);
   const legendGeometry = useMemo(
@@ -276,11 +272,12 @@ function Keycap({
   );
 }
 
+/** Callback ref propagated from the scene so press changes can wake R3F's
+ * demand render loop. */
 interface BoardProps {
   store: KeyboardPressStore;
   materials: KeyboardMaterials;
   position: [number, number, number];
-  rotationY?: number;
   hintKeyIds?: ReadonlySet<string>;
   hintColor: string;
   hintMaterials: HintMaterials;
@@ -290,7 +287,6 @@ export function Board({
   store,
   materials,
   position,
-  rotationY = 0,
   hintKeyIds,
   hintColor,
   hintMaterials,
@@ -305,10 +301,16 @@ export function Board({
   const knobBody = useMemo(() => knobBodyGeometry(), []);
   const decor = useMemo(
     () => ({
-      knobX: KEYBOARD_DECOR.knob.centerX - 8,
-      knobZ: KEYBOARD_DECOR.knob.centerRow - 3,
-      badgeX: KEYBOARD_DECOR.badge.x + KEYBOARD_DECOR.badge.width / 2 - 8,
-      badgeZ: KEYBOARD_DECOR.badge.row + KEYBOARD_DECOR.badge.height / 2 - 3,
+      knobX: KEYBOARD_DECOR.knob.centerX - BOARD_COLUMNS / 2,
+      knobZ: KEYBOARD_DECOR.knob.centerRow - BOARD_ROWS / 2,
+      badgeX:
+        KEYBOARD_DECOR.badge.x +
+        KEYBOARD_DECOR.badge.width / 2 -
+        BOARD_COLUMNS / 2,
+      badgeZ:
+        KEYBOARD_DECOR.badge.row +
+        KEYBOARD_DECOR.badge.height / 2 -
+        BOARD_ROWS / 2,
     }),
     [],
   );
@@ -335,8 +337,8 @@ export function Board({
   });
 
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Case: lower body, rounded top deck with a key recess, dark plate. */}
+    <group position={position}>
+      {/* Case: lower body, rounded top deck with a key recess, light plate. */}
       <mesh
         geometry={caseGeos.body}
         material={materials.case}
@@ -417,14 +419,14 @@ export function Board({
       <mesh
         geometry={badgeFrame}
         material={materials.badgeFrame}
-        position={[decor.badgeX, 0.335, decor.badgeZ]}
+        position={[decor.badgeX, CASE_DECK_TOP - 0.115, decor.badgeZ]}
         castShadow
         receiveShadow
       />
       <mesh
         geometry={badgeGlass}
         material={materials.badgeGlass}
-        position={[decor.badgeX, 0.448, decor.badgeZ]}
+        position={[decor.badgeX, CASE_DECK_TOP - 0.002, decor.badgeZ]}
         receiveShadow
       />
 
@@ -437,93 +439,6 @@ export function Board({
             keyDef={keyDef}
             materials={materials}
             position={[center.x, KEY_BASE_Y, center.z]}
-            groupRef={(node) => {
-              if (node) refs.current.set(keyDef.id, node);
-              else refs.current.delete(keyDef.id);
-            }}
-            {...pointerProps(keyDef)}
-            hinted={hintKeyIds?.has(keyDef.id) ?? false}
-            hintColor={hintColor}
-            hintMaterials={hintMaterials}
-          />
-        );
-      })}
-    </group>
-  );
-}
-
-interface MediaStripProps {
-  store: KeyboardPressStore;
-  materials: KeyboardMaterials;
-  position: [number, number, number];
-  rotationY?: number;
-  hintKeyIds?: ReadonlySet<string>;
-  hintColor: string;
-  hintMaterials: HintMaterials;
-}
-
-export function MediaStrip({
-  store,
-  materials,
-  position,
-  rotationY = 0,
-  hintKeyIds,
-  hintColor,
-  hintMaterials,
-}: MediaStripProps) {
-  const { gl } = useThree();
-  const refs = useRef(new Map<string, THREE.Group>());
-  usePressedAnimation(store, refs, MEDIA_KEY_BASE_Y);
-  const caseGeos = useMemo(() => mediaCaseGeometries(), []);
-
-  useEffect(() => {
-    return () => {
-      gl.domElement.style.cursor = "";
-    };
-  }, [gl]);
-
-  const pointerProps = (keyDef: KeyDef) => ({
-    onPointerDown: (event: ThreeEvent<PointerEvent>) => {
-      if (event.button !== 0) return;
-      event.stopPropagation();
-      store.pointerDown(keyDef, event.pointerId);
-    },
-    onPointerOver: (event: ThreeEvent<PointerEvent>) => {
-      event.stopPropagation();
-      gl.domElement.style.cursor = "pointer";
-    },
-    onPointerOut: () => {
-      gl.domElement.style.cursor = "";
-    },
-  });
-
-  return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      <mesh
-        geometry={caseGeos.body}
-        material={materials.case}
-        castShadow
-        receiveShadow
-      />
-      <mesh
-        geometry={caseGeos.deck}
-        material={materials.case}
-        castShadow
-        receiveShadow
-      />
-      <mesh
-        geometry={caseGeos.plate}
-        material={materials.plate}
-        receiveShadow
-      />
-      {MEDIA_STRIP_KEYS.map((keyDef) => {
-        const center = mediaKeyLocalCenter(keyDef);
-        return (
-          <Keycap
-            key={keyDef.id}
-            keyDef={keyDef}
-            materials={materials}
-            position={[center.x, MEDIA_KEY_BASE_Y, center.z]}
             groupRef={(node) => {
               if (node) refs.current.set(keyDef.id, node);
               else refs.current.delete(keyDef.id);

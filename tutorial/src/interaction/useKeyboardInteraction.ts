@@ -11,11 +11,11 @@ import { resolveKeyCode } from "../keyboard/tokens";
 import { InteractionController } from "./controller";
 import { applyDesktopEffect, resolveDesktopEffect } from "./effects";
 import { buildBindingModel, submapStatusLabel } from "./model";
-import { hintAccentColor } from "./visual";
+import { hintGlowColor } from "./visual";
 
 export function useKeyboardInteraction() {
   const model = useMemo(() => buildBindingModel(bundle.bindings), []);
-  const hintColor = useMemo(() => hintAccentColor(bundle.appearance), []);
+  const hintColor = useMemo(() => hintGlowColor(bundle.appearance), []);
   const actions = useDesktopActions();
   const actionsRef = useRef(actions);
   actionsRef.current = actions;

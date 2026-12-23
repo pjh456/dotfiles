@@ -1,0 +1,4 @@
+export const HINT_PULSE_PERIOD_SECONDS = 2.4;
+export const HINT_PULSE_MIN_INTENSITY = 0.22;
+export const HINT_PULSE_MAX_INTENSITY = 0.82;
+export const HINT_STATIC_INTENSITY = 0.42;

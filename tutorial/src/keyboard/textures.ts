@@ -4,7 +4,7 @@ import { KEYBOARD_PALETTE } from "./palette";
 /**
  * Procedural studio-desk textures: a warm neutral radial pool of light with a
  * faint matte grain, plus a soft baked contact shadow used to ground the
- * board and the detached media strip.
+ * keyboard case.
  */
 let deskTexture: THREE.CanvasTexture | null = null;
 let contactShadowTexture: THREE.CanvasTexture | null = null;

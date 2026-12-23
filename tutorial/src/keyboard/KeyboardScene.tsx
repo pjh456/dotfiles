@@ -1,23 +1,31 @@
-import { useEffect, useMemo, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo } from "react";
+import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { createKeyboardMaterials } from "./materials";
-import { Board, HintPulse, MediaStrip } from "./parts";
+import { Board, HintPulse } from "./parts";
 import type { KeyboardPressStore } from "./press";
+import { BOARD_COLUMNS, BOARD_ROWS, KEYBOARD_DECOR } from "./layout";
 
+/**
+ * Straight, high top-down camera: x is centred on the board so rows stay
+ * level and the left/right sides are symmetrical, with a slight front offset
+ * so the thick front lip and keycap rows remain readable.
+ */
 export const KEYBOARD_CAMERA = {
   fov: 29,
   near: 0.5,
   far: 140,
-  position: [-4.72, 15.08, 21.23] as [number, number, number],
+  position: [0, 23.6, 10.2] as [number, number, number],
+  target: [0, 0.25, 0] as [number, number, number],
 } as const;
 
-const CAMERA_BASE = new THREE.Vector3(...KEYBOARD_CAMERA.position);
-const CAMERA_TARGET = new THREE.Vector3(0.75, 0.12, 0.45);
-
-const BOARD_POSITION: [number, number, number] = [-1.55, 0, -0.35];
-const MEDIA_POSITION: [number, number, number] = [7.5, 0, 5.05];
+const CASE = KEYBOARD_DECOR.case;
+const CASE_WIDTH = BOARD_COLUMNS + CASE.marginLeft + CASE.marginRight;
+const CASE_DEPTH = BOARD_ROWS + CASE.marginBack + CASE.marginFront;
+const CASE_CENTER_Z = (CASE.marginFront - CASE.marginBack) / 2;
+/** Board group offset so the case footprint is centred on the camera target. */
+const BOARD_POSITION: [number, number, number] = [0, 0, -CASE_CENTER_Z];
 
 /** Generates a local studio environment map for metal reflections without
  * fetching any remote HDRI. */
@@ -29,7 +37,7 @@ function StudioEnvironment() {
     const room = new RoomEnvironment();
     const target = pmrem.fromScene(room, 0.04);
     scene.environment = target.texture;
-    scene.environmentIntensity = 0.34;
+    scene.environmentIntensity = 0.32;
     invalidate();
     return () => {
       if (scene.environment === target.texture) scene.environment = null;
@@ -42,80 +50,14 @@ function StudioEnvironment() {
   return null;
 }
 
-/** Very small pointer parallax; respects prefers-reduced-motion. */
-function CameraRig() {
-  const { camera, gl, invalidate } = useThree();
-  const current = useRef({ x: 0, y: 0 });
-  const desired = useRef({ x: 0, y: 0 });
-
-  useEffect(() => {
-    const reduceMotion =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduceMotion) return;
-    const element = gl.domElement;
-    const onMove = (event: PointerEvent) => {
-      const rect = element.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const nx = Math.max(
-        -1,
-        Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1),
-      );
-      const ny = Math.max(
-        -1,
-        Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1),
-      );
-      desired.current.x = nx * 0.42;
-      desired.current.y = -ny * 0.16;
-      invalidate();
-    };
-    const onLeave = () => {
-      desired.current.x = 0;
-      desired.current.y = 0;
-      invalidate();
-    };
-    element.addEventListener("pointermove", onMove);
-    element.addEventListener("pointerleave", onLeave);
-    return () => {
-      element.removeEventListener("pointermove", onMove);
-      element.removeEventListener("pointerleave", onLeave);
-    };
-  }, [gl, invalidate]);
-
-  useFrame((_, delta) => {
-    const dt = Math.min(Math.max(delta, 0.001), 0.05);
-    const blend = 1 - Math.exp(-5 * dt);
-    const nextX =
-      current.current.x + (desired.current.x - current.current.x) * blend;
-    const nextY =
-      current.current.y + (desired.current.y - current.current.y) * blend;
-    current.current.x = nextX;
-    current.current.y = nextY;
-    camera.position.set(
-      CAMERA_BASE.x + nextX,
-      CAMERA_BASE.y + nextY,
-      CAMERA_BASE.z,
-    );
-    camera.lookAt(CAMERA_TARGET);
-    if (
-      Math.abs(desired.current.x - nextX) > 0.0005 ||
-      Math.abs(desired.current.y - nextY) > 0.0005
-    ) {
-      invalidate();
-    }
-  });
-
-  return null;
-}
-
 function StudioLights() {
   return (
     <>
-      <hemisphereLight args={["#f4eee4", "#4a4238", 0.22]} />
+      <hemisphereLight args={["#f4eee4", "#4a4238", 0.2]} />
       <directionalLight
         castShadow
         color="#fff1df"
-        intensity={1.55}
+        intensity={1.35}
         position={[-9, 14, 8]}
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
@@ -130,12 +72,12 @@ function StudioLights() {
       />
       <directionalLight
         color="#dfe8f4"
-        intensity={0.28}
+        intensity={0.26}
         position={[11, 8, 5]}
       />
       <directionalLight
         color="#ffe8cf"
-        intensity={0.38}
+        intensity={0.34}
         position={[1, 8, -9]}
       />
     </>
@@ -186,7 +128,6 @@ export function KeyboardScene({
   return (
     <>
       <PressInvalidator store={store} />
-      <CameraRig />
       <StudioEnvironment />
       <color attach="background" args={["#27231f"]} />
       <StudioLights />
@@ -202,36 +143,19 @@ export function KeyboardScene({
         <planeGeometry args={[64, 42]} />
       </mesh>
 
-      {/* Soft contact shadows grounding the board and media strip. */}
+      {/* Soft contact shadow grounding the centred board. */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[BOARD_POSITION[0], 0.004, BOARD_POSITION[2] + 0.18]}
+        position={[0, 0.004, 0]}
         material={materials.contactShadow}
       >
-        <planeGeometry args={[19.4, 9.2]} />
-      </mesh>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[MEDIA_POSITION[0], 0.004, MEDIA_POSITION[2]]}
-        material={materials.contactShadow}
-      >
-        <planeGeometry args={[7.2, 3.1]} />
+        <planeGeometry args={[CASE_WIDTH + 2.6, CASE_DEPTH + 2.2]} />
       </mesh>
 
       <Board
         store={store}
         materials={materials}
         position={BOARD_POSITION}
-        rotationY={0.015}
-        hintKeyIds={hintKeyIds}
-        hintColor={hintColor}
-        hintMaterials={hintMaterials}
-      />
-      <MediaStrip
-        store={store}
-        materials={materials}
-        position={MEDIA_POSITION}
-        rotationY={-0.12}
         hintKeyIds={hintKeyIds}
         hintColor={hintColor}
         hintMaterials={hintMaterials}
