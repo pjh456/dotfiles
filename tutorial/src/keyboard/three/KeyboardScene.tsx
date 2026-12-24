@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { memo, useEffect, useMemo } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { createKeyboardMaterials } from "./materials";
@@ -41,6 +41,25 @@ function PressInvalidator({ store }: { store: KeyboardPressStore }) {
   return null;
 }
 
+/**
+ * The studio lighting and keycap positions (apart from sub-pixel press
+ * travel) never move, so the shadow map only needs to be rendered once.
+ * Keeping it static removes a 2048px shadow pass from every pulse/press
+ * frame while preserving the same soft lighting.
+ */
+function StaticShadows() {
+  const { gl, invalidate } = useThree();
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+    invalidate();
+    return () => {
+      gl.shadowMap.autoUpdate = true;
+    };
+  }, [gl, invalidate]);
+  return null;
+}
+
 export interface KeyboardSceneProps {
   store: KeyboardPressStore;
   /** Key ids that should breathe as shortcut hints. */
@@ -51,7 +70,7 @@ export interface KeyboardSceneProps {
 
 const NO_HINT_KEYS: ReadonlySet<string> = new Set();
 
-export function KeyboardScene({
+export const KeyboardScene = memo(function KeyboardScene({
   store,
   hintKeyIds = NO_HINT_KEYS,
   hintColor = "#ffffff",
@@ -104,6 +123,7 @@ export function KeyboardScene({
         hintColor={hintColor}
         hintMaterials={hintMaterials}
       />
+      <StaticShadows />
     </>
   );
-}
+});

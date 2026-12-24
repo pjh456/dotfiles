@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import type * as THREE from "three";
 import {
@@ -49,9 +49,16 @@ export function HintPulse({
 }) {
   const { invalidate } = useThree();
   const reduced = usePrefersReducedMotion();
+  const wakeTimer = useRef<number | null>(null);
 
   useEffect(() => {
     invalidate();
+    return () => {
+      if (wakeTimer.current !== null) {
+        window.clearTimeout(wakeTimer.current);
+        wakeTimer.current = null;
+      }
+    };
   }, [active, reduced, invalidate]);
 
   useFrame(({ clock }) => {
@@ -72,7 +79,14 @@ export function HintPulse({
     for (const material of hintMaterials.values()) {
       material.emissiveIntensity = intensity;
     }
-    invalidate();
+    // The breath is a 2.4s sine wave, so ~30fps looks identical while
+    // cutting idle GPU work; press springs still drive every frame.
+    if (wakeTimer.current === null) {
+      wakeTimer.current = window.setTimeout(() => {
+        wakeTimer.current = null;
+        invalidate();
+      }, 33);
+    }
   });
 
   return null;

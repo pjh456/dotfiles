@@ -154,12 +154,17 @@ export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>
       >
         <Canvas
           shadows
-          dpr={[1, 2]}
+          dpr={[1, 1.5]}
           frameloop="demand"
           resize={{ offsetSize: true }}
           gl={{
-            antialias: true,
+            // On dense HiDPI displays the extra pixels already smooth edges;
+            // MSAA on top of them is the most expensive part of each frame.
+            antialias:
+              typeof window === "undefined" ||
+              (window.devicePixelRatio || 1) < 1.5,
             alpha: false,
+            stencil: false,
             powerPreference: "high-performance",
           }}
           camera={{
