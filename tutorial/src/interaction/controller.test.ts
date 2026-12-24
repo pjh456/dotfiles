@@ -363,18 +363,61 @@ describe("interaction controller", () => {
     controller.closeOverlay();
     expect(controller.getSnapshot().hints.size).toBe(0);
 
-    // Sticky Super also works in the submap and resets it with R.
+    // Sticky Super enters resize mode; that lock is consumed by the submap
+    // transition so arrows and Escape breathe once the card closes.
     controller.pointerDown("SUPER");
     controller.keyDown("KeyR");
     expect(controller.getSnapshot().activeSubmap).toBe("resize");
+    expect(controller.getSnapshot().stickyModifiers.size).toBe(0);
     controller.keyUp("KeyR");
-    controller.closeOverlay();
+    expect(controller.keyDown("Enter")).toEqual({ type: "closed" });
+    controller.keyUp("Enter");
+    expect(controller.getSnapshot().activeSubmap).toBe("resize");
+    expect(controller.getSnapshot().stickyModifiers.size).toBe(0);
+    expect(controller.getSnapshot().heldTokens.size).toBe(0);
+    expect([...controller.getSnapshot().hints].sort()).toEqual([
+      "Down",
+      "Escape",
+      "Left",
+      "Right",
+      "Up",
+    ]);
+
+    // A fresh sticky Super resets the submap with R and keeps its lock.
+    controller.pointerDown("SUPER");
     controller.keyDown("KeyR");
     expect(controller.getSnapshot().activeSubmap).toBeNull();
     expect(controller.getSnapshot().overlay?.keys).toBe("SUPER + R");
     controller.keyUp("KeyR");
     controller.closeOverlay();
+    expect(controller.getSnapshot().stickyModifiers).toEqual(
+      new Set(["SUPER"]),
+    );
+    controller.pointerDown("SUPER");
+    expect(controller.getSnapshot().stickyModifiers.size).toBe(0);
     expect(effects.length).toBeGreaterThanOrEqual(5);
+  });
+
+  test("sticky Super + R + Enter leaves resize submap hints reachable", () => {
+    const { controller } = create();
+    controller.pointerDown("SUPER", "super-left");
+    controller.pointerUp("SUPER");
+    controller.keyDown("KeyR");
+    expect(controller.getSnapshot().overlay?.keys).toBe("SUPER + R");
+    controller.keyUp("KeyR");
+    controller.keyDown("Enter");
+    controller.keyUp("Enter");
+
+    expect(controller.getSnapshot().overlay).toBeNull();
+    expect(controller.getSnapshot().activeSubmap).toBe("resize");
+    expect(controller.getSnapshot().stickyModifiers.size).toBe(0);
+    expect([...controller.getSnapshot().hints].sort()).toEqual([
+      "Down",
+      "Escape",
+      "Left",
+      "Right",
+      "Up",
+    ]);
   });
 
   test("blur clears physical, pointer, sticky and suppressed state", () => {

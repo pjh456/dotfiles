@@ -153,6 +153,10 @@ export class InteractionController {
       Object.prototype.hasOwnProperty.call(this.model.submaps, target)
     ) {
       this.activeSubmap = target;
+      // Sticky modifiers that triggered the submap are consumed so the
+      // submap's own modifier-free bindings (arrows, Escape) become reachable
+      // and breathe as hints once the card closes.
+      this.stickyModifiers.clear();
     }
   }
 
