@@ -49,8 +49,6 @@
   line-height: 1.2;
   letter-spacing: 0.02em;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .interaction-strip {
@@ -61,13 +59,11 @@
   padding: 7px 11px 7px 13px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--desktop-text) 12%, transparent);
-  background: color-mix(in srgb, var(--desktop-window-surface) 88%, transparent);
+  background: color-mix(in srgb, var(--desktop-window-surface) 94%, transparent);
   color: color-mix(in srgb, var(--desktop-text) 84%, transparent);
   font-size: 12px;
   line-height: 1.35;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   pointer-events: auto;
 }
 

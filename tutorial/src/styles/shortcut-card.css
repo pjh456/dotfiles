@@ -26,8 +26,6 @@
   box-shadow:
     0 24px 64px rgba(0, 0, 0, 0.46),
     0 0 0 1px color-mix(in srgb, var(--desktop-accent-alt) 18%, transparent) inset;
-  backdrop-filter: blur(18px) saturate(1.1);
-  -webkit-backdrop-filter: blur(18px) saturate(1.1);
   animation: shortcut-card-in 180ms ease-out;
 }
 
