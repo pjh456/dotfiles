@@ -6,6 +6,7 @@ import {
   useReducer,
   type ReactNode,
 } from "react";
+import { bundle } from "../data/bundle";
 import {
   createInitialDesktopState,
   desktopReducer,
@@ -67,10 +68,39 @@ export function DesktopProvider({
   }, initDesktopState);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
+    // Clock/uptime only display minutes unless a bar's clock format asks for
+    // seconds, so waking React on every second is wasted work on an idle or
+    // animated page. Align ticks to the next needed boundary.
+    const hasSeconds = bundle.waybar.config.some((config) => {
+      const clock = config.clock as { format?: unknown } | undefined;
+      return (
+        typeof clock?.format === "string" && clock.format.includes("%S")
+      );
+    });
+    const step = hasSeconds ? 1000 : 60_000;
+    let timer: number | undefined;
+
+    const schedule = () => {
+      const delay = step - (Date.now() % step) + 20;
+      timer = window.setTimeout(() => {
+        dispatch({ type: "tick", now: Date.now() });
+        schedule();
+      }, delay);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) return;
       dispatch({ type: "tick", now: Date.now() });
-    }, 1000);
-    return () => window.clearInterval(timer);
+      if (timer !== undefined) window.clearTimeout(timer);
+      schedule();
+    };
+
+    schedule();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   const osdId = state.osd?.id;
