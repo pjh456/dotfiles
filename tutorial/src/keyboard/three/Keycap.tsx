@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { memo, useEffect, useMemo } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { HINT_STATIC_INTENSITY } from "../model/hintPulse";
@@ -6,6 +6,7 @@ import type { KeyDef } from "../model/layout";
 import { createLegendMaterial } from "./legends";
 import type { KeyboardMaterials } from "./materials";
 import {
+  KEY_BASE_Y,
   keycapDimensions,
   keycapGeometry,
   legendPlaneGeometry,
@@ -17,7 +18,9 @@ export type HintMaterials = Map<string, THREE.MeshStandardMaterial>;
 export interface KeycapProps {
   keyDef: KeyDef;
   materials: KeyboardMaterials;
-  position: [number, number, number];
+  /** Board-local position of the key centre; y is owned by press animation. */
+  x: number;
+  z: number;
   groupRef: (node: THREE.Group | null) => void;
   onPointerDown: (event: ThreeEvent<PointerEvent>) => void;
   onPointerOver: (event: ThreeEvent<PointerEvent>) => void;
@@ -28,10 +31,11 @@ export interface KeycapProps {
 }
 
 /** One sculpted keycap with its textured legend plane and hint glow. */
-export function Keycap({
+export const Keycap = memo(function Keycap({
   keyDef,
   materials,
-  position,
+  x,
+  z,
   groupRef,
   onPointerDown,
   onPointerOver,
@@ -95,7 +99,7 @@ export function Keycap({
   return (
     <group
       ref={groupRef}
-      position={position}
+      position={[x, KEY_BASE_Y, z]}
       onPointerDown={onPointerDown}
       onPointerOver={onPointerOver}
       onPointerOut={onPointerOut}
@@ -117,4 +121,4 @@ export function Keycap({
       ) : null}
     </group>
   );
-}
+});

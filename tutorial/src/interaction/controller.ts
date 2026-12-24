@@ -35,6 +35,15 @@ export type InteractionResult =
 
 export type EffectHandler = (binding: NormalizedBinding) => void;
 
+function sameStringSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  if (a === b) return true;
+  if (a.size !== b.size) return false;
+  for (const value of a) {
+    if (!b.has(value)) return false;
+  }
+  return true;
+}
+
 /**
  * Pure keyboard interaction state machine.
  *
@@ -119,7 +128,13 @@ export class InteractionController {
   }
 
   private refresh(): void {
-    this.snapshot = this.buildSnapshot();
+    const next = this.buildSnapshot();
+    // Press changes often leave the hint set untouched; reusing its identity
+    // lets the memoized 3D scene skip reconciliation for unaffected frames.
+    if (sameStringSet(this.snapshot.hints, next.hints)) {
+      next.hints = this.snapshot.hints;
+    }
+    this.snapshot = next;
     for (const listener of this.listeners) listener();
   }
 

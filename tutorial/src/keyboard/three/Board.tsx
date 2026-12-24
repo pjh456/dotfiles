@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
-import { BOARD_COLUMNS, BOARD_KEYS, BOARD_ROWS, KEYBOARD_DECOR, type KeyDef } from "../model/layout";
+import { BOARD_COLUMNS, BOARD_KEYS, BOARD_ROWS, KEYBOARD_DECOR } from "../model/layout";
 import type { KeyboardMaterials } from "./materials";
 import type { KeyboardPressStore } from "../model/press";
 import {
@@ -14,7 +14,7 @@ import {
   KEY_BASE_Y,
   knobBodyGeometry,
 } from "./geometry";
-import { Keycap, type HintMaterials } from "./Keycap";
+import { Keycap, type HintMaterials, type KeycapProps } from "./Keycap";
 import { usePressedAnimation } from "./usePressedAnimation";
 
 export interface BoardProps {
@@ -27,7 +27,7 @@ export interface BoardProps {
 }
 
 /** Case, knob, badge and the full set of interactive keycaps. */
-export function Board({
+export const Board = memo(function Board({
   store,
   materials,
   position,
@@ -65,20 +65,42 @@ export function Board({
     };
   }, [gl]);
 
-  const pointerProps = (keyDef: KeyDef) => ({
-    onPointerDown: (event: ThreeEvent<PointerEvent>) => {
-      if (event.button !== 0) return;
-      event.stopPropagation();
-      store.pointerDown(keyDef, event.pointerId);
-    },
-    onPointerOver: (event: ThreeEvent<PointerEvent>) => {
-      event.stopPropagation();
-      gl.domElement.style.cursor = "pointer";
-    },
-    onPointerOut: () => {
-      gl.domElement.style.cursor = "";
-    },
-  });
+  // Stable per-key handlers and refs so memoized keycaps skip work when a
+  // press or hint change only touches a few keys.
+  const groupRefs = useMemo(() => {
+    const callbacks = new Map<string, (node: THREE.Group | null) => void>();
+    for (const keyDef of BOARD_KEYS) {
+      callbacks.set(keyDef.id, (node) => {
+        if (node) refs.current.set(keyDef.id, node);
+        else refs.current.delete(keyDef.id);
+      });
+    }
+    return callbacks;
+  }, []);
+
+  const keyHandlers = useMemo(() => {
+    const handlers = new Map<
+      string,
+      Pick<KeycapProps, "onPointerDown" | "onPointerOver" | "onPointerOut">
+    >();
+    for (const keyDef of BOARD_KEYS) {
+      handlers.set(keyDef.id, {
+        onPointerDown: (event: ThreeEvent<PointerEvent>) => {
+          if (event.button !== 0) return;
+          event.stopPropagation();
+          store.pointerDown(keyDef, event.pointerId);
+        },
+        onPointerOver: (event: ThreeEvent<PointerEvent>) => {
+          event.stopPropagation();
+          gl.domElement.style.cursor = "pointer";
+        },
+        onPointerOut: () => {
+          gl.domElement.style.cursor = "";
+        },
+      });
+    }
+    return handlers;
+  }, [store, gl]);
 
   return (
     <group position={position}>
@@ -182,12 +204,10 @@ export function Board({
             key={keyDef.id}
             keyDef={keyDef}
             materials={materials}
-            position={[center.x, KEY_BASE_Y, center.z]}
-            groupRef={(node) => {
-              if (node) refs.current.set(keyDef.id, node);
-              else refs.current.delete(keyDef.id);
-            }}
-            {...pointerProps(keyDef)}
+            x={center.x}
+            z={center.z}
+            groupRef={groupRefs.get(keyDef.id)!}
+            {...keyHandlers.get(keyDef.id)!}
             hinted={hintKeyIds?.has(keyDef.id) ?? false}
             hintColor={hintColor}
             hintMaterials={hintMaterials}
@@ -196,4 +216,4 @@ export function Board({
       })}
     </group>
   );
-}
+});
