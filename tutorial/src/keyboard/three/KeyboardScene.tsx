@@ -1,5 +1,5 @@
-import { memo, useEffect, useMemo } from "react";
-import { useThree } from "@react-three/fiber";
+import { memo, useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { createKeyboardMaterials } from "./materials";
 import { Board } from "./Board";
@@ -29,15 +29,50 @@ const CASE_CENTER_Z = (CASE.marginFront - CASE.marginBack) / 2;
 const BOARD_POSITION: [number, number, number] = [0, 0, -CASE_CENTER_Z];
 
 /** Exposes R3F's invalidate hook so pointer and imperative press changes
- * wake the demand render loop. */
-function PressInvalidator({ store }: { store: KeyboardPressStore }) {
+ * wake the demand render loop while the 3D layer is active. */
+function PressInvalidator({
+  store,
+  active,
+}: {
+  store: KeyboardPressStore;
+  active: boolean;
+}) {
   const { invalidate } = useThree();
   useEffect(() => {
+    if (!active) {
+      if (store.invalidate === invalidate) store.invalidate = null;
+      return;
+    }
     store.invalidate = invalidate;
+    invalidate();
     return () => {
       if (store.invalidate === invalidate) store.invalidate = null;
     };
-  }, [store, invalidate]);
+  }, [store, invalidate, active]);
+  return null;
+}
+
+/** Signals readiness after the first complete frame, not just renderer setup. */
+function ReadyProbe({ onReady }: { onReady?: () => void }) {
+  const firedRef = useRef(false);
+  const frameRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (frameRef.current !== null) {
+        cancelAnimationFrame(frameRef.current);
+        frameRef.current = null;
+      }
+    },
+    [],
+  );
+  useFrame(() => {
+    if (firedRef.current || !onReady) return;
+    firedRef.current = true;
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = null;
+      onReady();
+    });
+  });
   return null;
 }
 
@@ -62,18 +97,23 @@ function StaticShadows() {
 
 export interface KeyboardSceneProps {
   store: KeyboardPressStore;
+  /** Whether the 3D layer is visible and allowed to drive frames. */
+  active?: boolean;
   /** Key ids that should breathe as shortcut hints. */
   hintKeyIds?: ReadonlySet<string>;
   /** Accent color (CSS rgb) derived from the active border for hints. */
   hintColor?: string;
+  onReady?: () => void;
 }
 
 const NO_HINT_KEYS: ReadonlySet<string> = new Set();
 
 export const KeyboardScene = memo(function KeyboardScene({
   store,
+  active = true,
   hintKeyIds = NO_HINT_KEYS,
   hintColor = "#ffffff",
+  onReady,
 }: KeyboardSceneProps) {
   const materials = useMemo(() => createKeyboardMaterials(), []);
   const hintMaterials = useMemo(
@@ -90,11 +130,15 @@ export const KeyboardScene = memo(function KeyboardScene({
 
   return (
     <>
-      <PressInvalidator store={store} />
+      <PressInvalidator store={store} active={active} />
+      <ReadyProbe onReady={onReady} />
       <StudioEnvironment />
       <color attach="background" args={["#27231f"]} />
       <StudioLights />
-      <HintPulse hintMaterials={hintMaterials} active={hintKeyIds.size > 0} />
+      <HintPulse
+        hintMaterials={hintMaterials}
+        active={active && hintKeyIds.size > 0}
+      />
 
       {/* Warm neutral studio desk. */}
       <mesh
@@ -118,6 +162,7 @@ export const KeyboardScene = memo(function KeyboardScene({
       <Board
         store={store}
         materials={materials}
+        active={active}
         position={BOARD_POSITION}
         hintKeyIds={hintKeyIds}
         hintColor={hintColor}

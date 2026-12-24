@@ -24,11 +24,13 @@ export function usePressedAnimation(
   store: KeyboardPressStore,
   refs: KeyRefs,
   baseY: number,
+  active = true,
 ) {
   const { invalidate } = useThree();
   const springs = useRef(new Map<string, SpringState>());
 
   useFrame((_, delta) => {
+    if (!active) return;
     const dt = Math.min(Math.max(delta, 0.001), 0.04);
     const substeps = Math.max(1, Math.ceil(dt / 0.008));
     const step = dt / substeps;

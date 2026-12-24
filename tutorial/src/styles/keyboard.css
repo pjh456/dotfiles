@@ -39,6 +39,13 @@
   pointer-events: auto;
 }
 
+.keyboard-layer.is-hidden {
+  z-index: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .keyboard-layer.is-entering {
   z-index: 2;
   pointer-events: auto;

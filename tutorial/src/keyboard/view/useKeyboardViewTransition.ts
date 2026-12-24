@@ -30,6 +30,7 @@ export function useKeyboardViewTransition(
   const failureRef = useRef(onRenderFailure);
   failureRef.current = onRenderFailure;
   const transitionTimer = useRef<number | null>(null);
+  const threeReadyRef = useRef(false);
 
   const clearTransitionTimer = useCallback(() => {
     if (transitionTimer.current !== null) {
@@ -50,7 +51,11 @@ export function useKeyboardViewTransition(
 
   // Reconcile the requested mode with the layers currently on screen.
   useEffect(() => {
-    const result = reconcileViewTransition(state, mode);
+    const result = reconcileViewTransition(
+      state,
+      mode,
+      threeReadyRef.current,
+    );
     if (result.startExitTimer) startExitTimer();
     if (result.state !== state) setState(result.state);
   }, [mode, state, startExitTimer]);
@@ -68,6 +73,7 @@ export function useKeyboardViewTransition(
   }, [state.pending3d, mode]);
 
   const handleThreeReady = useCallback(() => {
+    threeReadyRef.current = true;
     const result = markThreeReady(stateRef.current, modeRef.current);
     if (!result) return;
     startExitTimer();
@@ -75,6 +81,7 @@ export function useKeyboardViewTransition(
   }, [startExitTimer]);
 
   const reportRenderFailure = useCallback(() => {
+    threeReadyRef.current = false;
     if (!shouldReportRenderFailure(modeRef.current)) return;
     failureRef.current();
   }, []);

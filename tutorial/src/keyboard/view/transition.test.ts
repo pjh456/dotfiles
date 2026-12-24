@@ -119,6 +119,23 @@ describe("keyboard view transition state machine", () => {
     expect(deriveViewLayers(cancelled.state).show3d).toBe(false);
   });
 
+  test("a ready canvas re-enters 3d without a pending phase", () => {
+    const flat = settle(
+      reconcileViewTransition(initialViewTransition("3d"), "flat").state,
+    );
+    const result = reconcileViewTransition(flat, "3d", true);
+    expect(result).toEqual({
+      state: { view: "3d", previous: "flat", pending3d: false },
+      startExitTimer: true,
+    });
+    expect(deriveViewLayers(result.state)).toEqual({
+      show3d: true,
+      showFlat: true,
+      threePhase: "is-entering",
+      flatPhase: "is-exiting",
+    });
+  });
+
   test("requesting 3d while pending is a no-op", () => {
     const pending = reconcileViewTransition(
       initialViewTransition("flat"),

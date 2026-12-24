@@ -52,7 +52,7 @@ export function HintPulse({
   const wakeTimer = useRef<number | null>(null);
 
   useEffect(() => {
-    invalidate();
+    if (active) invalidate();
     return () => {
       if (wakeTimer.current !== null) {
         window.clearTimeout(wakeTimer.current);

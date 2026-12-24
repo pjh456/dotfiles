@@ -23,6 +23,8 @@ export interface KeyboardStageHandle {
 }
 
 export interface KeyboardStageProps {
+  /** Whether the 3D layer is visible; inactive canvases stay paused. */
+  active?: boolean;
   /**
    * Controlled pressed keys by canonical token (e.g. "SUPER", "SHIFT") or
    * physical key id (e.g. "shift-left"). Tokens press every physical key of
@@ -35,7 +37,7 @@ export interface KeyboardStageProps {
   hintColor?: string;
   onKeyPointerDown?: (token: string, keyId?: string) => void;
   onKeyPointerUp?: (token: string, keyId?: string) => void;
-  /** Fired once the WebGL renderer has been created and the first frame is queued. */
+  /** Fired once the first complete frame has been rendered. */
   onReady?: () => void;
   /** Fired when the browser loses the WebGL context so callers can fall back. */
   onContextLost?: () => void;
@@ -49,6 +51,7 @@ export interface KeyboardStageProps {
 export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>(
   function KeyboardStage(
     {
+      active = true,
       pressedTokens,
       hintTokens,
       hintColor,
@@ -60,8 +63,6 @@ export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>
     ref,
   ) {
     const containerRef = useRef<HTMLDivElement>(null);
-    const readyCalledRef = useRef(false);
-    const readyFrameRef = useRef<number | null>(null);
     const storeRef = useRef<KeyboardPressStore | null>(null);
     if (!storeRef.current) storeRef.current = new KeyboardPressStore();
     const store = storeRef.current;
@@ -75,17 +76,6 @@ export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>
     }, [hintTokens]);
 
     store.callbacks = { onKeyPointerDown, onKeyPointerUp };
-
-    useEffect(
-      () => () => {
-        readyCalledRef.current = true;
-        if (readyFrameRef.current !== null) {
-          cancelAnimationFrame(readyFrameRef.current);
-          readyFrameRef.current = null;
-        }
-      },
-      [],
-    );
 
     useEffect(() => {
       store.setControlled(pressedTokens);
@@ -190,20 +180,14 @@ export const KeyboardStage = forwardRef<KeyboardStageHandle, KeyboardStageProps>
             gl.toneMappingExposure = 1.0;
             gl.outputColorSpace = THREE.SRGBColorSpace;
             gl.shadowMap.type = THREE.PCFShadowMap;
-            if (!readyCalledRef.current && readyFrameRef.current === null) {
-              readyFrameRef.current = requestAnimationFrame(() => {
-                readyFrameRef.current = null;
-                if (readyCalledRef.current) return;
-                readyCalledRef.current = true;
-                onReady?.();
-              });
-            }
           }}
         >
           <KeyboardScene
             store={store}
-            hintKeyIds={hintKeyIds}
+            active={active}
+            hintKeyIds={active ? hintKeyIds : NO_HINT_KEYS}
             hintColor={hintColor}
+            onReady={onReady}
           />
         </Canvas>
         <div className="keyboard-stage__vignette" aria-hidden="true" />

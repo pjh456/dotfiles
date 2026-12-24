@@ -20,6 +20,7 @@ import { usePressedAnimation } from "./usePressedAnimation";
 export interface BoardProps {
   store: KeyboardPressStore;
   materials: KeyboardMaterials;
+  active?: boolean;
   position: [number, number, number];
   hintKeyIds?: ReadonlySet<string>;
   hintColor: string;
@@ -30,6 +31,7 @@ export interface BoardProps {
 export const Board = memo(function Board({
   store,
   materials,
+  active = true,
   position,
   hintKeyIds,
   hintColor,
@@ -37,7 +39,7 @@ export const Board = memo(function Board({
 }: BoardProps) {
   const { gl } = useThree();
   const refs = useRef(new Map<string, THREE.Group>());
-  usePressedAnimation(store, refs, KEY_BASE_Y);
+  usePressedAnimation(store, refs, KEY_BASE_Y, active);
 
   const caseGeos = useMemo(() => boardCaseGeometries(), []);
   const badgeFrame = useMemo(() => badgeFrameGeometry(), []);

@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import { FlatKeyboard } from "../flat";
 import { KeyboardStage } from "../three";
 import { ThreeErrorBoundary } from "./ThreeErrorBoundary";
@@ -21,7 +22,9 @@ export interface KeyboardViewProps {
 
 /**
  * Hosts the 3D canvas and the flat keyboard with a short cross-fade/scale
- * transition. While in flat mode the Canvas is not mounted at all. Switching
+ * transition. A 3D canvas that has rendered successfully stays mounted but
+ * paused while flat mode is active, avoiding a WebGL context and shader
+ * rebuild on every toggle; initial flat fallback never mounts it. Switching
  * modes never remounts the interaction state because pressed/hint tokens are
  * owned above this component and passed into whichever layer is active.
  */
@@ -36,25 +39,49 @@ export function KeyboardView({
 }: KeyboardViewProps) {
   const { state, handleThreeReady, handleThreeError, handleContextLost } =
     useKeyboardViewTransition(mode, onRenderFailure);
+  const [threeRetained, setThreeRetained] = useState(false);
   const { show3d, showFlat, threePhase, flatPhase } =
     deriveViewLayers(state);
 
+  const retainThree = useCallback(() => {
+    setThreeRetained(true);
+    handleThreeReady();
+  }, [handleThreeReady]);
+  const dropThree = useCallback(
+    (handler: () => void) => {
+      setThreeRetained(false);
+      handler();
+    },
+    [],
+  );
+  const handleRenderError = useCallback(() => {
+    dropThree(handleThreeError);
+  }, [dropThree, handleThreeError]);
+  const handleLostContext = useCallback(() => {
+    dropThree(handleContextLost);
+  }, [dropThree, handleContextLost]);
+
+  const mountThree = show3d || threeRetained;
+
   return (
     <div className="keyboard-view" data-view-mode={state.view}>
-      {show3d ? (
+      {mountThree ? (
         <div
-          className={`keyboard-layer keyboard-layer--3d ${threePhase}`}
+          className={`keyboard-layer keyboard-layer--3d ${
+            show3d ? threePhase : "is-hidden"
+          }`}
           data-layer="3d"
         >
-          <ThreeErrorBoundary onError={handleThreeError}>
+          <ThreeErrorBoundary onError={handleRenderError}>
             <KeyboardStage
+              active={show3d}
               pressedTokens={pressedTokens}
               hintTokens={hintTokens}
               hintColor={hintColor}
               onKeyPointerDown={onKeyPointerDown}
               onKeyPointerUp={onKeyPointerUp}
-              onReady={handleThreeReady}
-              onContextLost={handleContextLost}
+              onReady={retainThree}
+              onContextLost={handleLostContext}
             />
           </ThreeErrorBoundary>
         </div>

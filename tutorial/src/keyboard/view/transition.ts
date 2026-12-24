@@ -38,13 +38,15 @@ export function initialViewTransition(
 }
 
 /**
- * Reconcile the requested mode with the layers currently on screen. A switch
- * to 3D waits in `pending3d` until the canvas is ready; reversing an in-flight
- * transition swaps owner and outgoing layer without remounting the canvas.
+ * Reconcile the requested mode with the layers currently on screen. A fresh
+ * 3D canvas waits in `pending3d` until it is ready, while one that already
+ * rendered can re-enter immediately; reversing an in-flight transition swaps
+ * owner and outgoing layer without remounting the canvas.
  */
 export function reconcileViewTransition(
   state: ViewTransitionState,
   mode: KeyboardViewMode,
+  threeReady = false,
 ): TransitionResult {
   if (state.pending3d) {
     if (mode === "flat") {
@@ -57,7 +59,9 @@ export function reconcileViewTransition(
   }
   if (mode === state.view) return { state, startExitTimer: false };
   if (mode === "3d") {
-    if (state.previous === "3d") {
+    // A canvas that already rendered once can be shown immediately; a fresh
+    // mount waits in pending3d until its first frame is on screen.
+    if (state.previous === "3d" || threeReady) {
       return {
         state: { view: "3d", previous: "flat", pending3d: false },
         startExitTimer: true,
